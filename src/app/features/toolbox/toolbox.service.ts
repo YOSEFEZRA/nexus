@@ -26,7 +26,7 @@ interface IssuesData {
 
 /**
  * Toolbox — קטעי קוד ויומן תקלות.
- * הכול עובר דרך StorageService (כרגע localStorage, בהמשך SQLite),
+ * הכול עובר דרך StorageService (SQLite במכשיר, localStorage בדפדפן),
  * ולכן גיבוי ה־JSON מהבית כולל אותם אוטומטית.
  * שים לב: סיסמאות שנוצרות במחולל לא נשמרות כאן ולא בשום מקום אחר.
  */

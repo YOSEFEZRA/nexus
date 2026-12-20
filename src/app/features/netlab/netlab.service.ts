@@ -16,7 +16,7 @@ const DATA_KEY = 'netlab.ports.v1';
 
 /**
  * NetLab — סטטיסטיקת חידון הפורטים.
- * נשמר דרך StorageService (כרגע localStorage, בהמשך SQLite),
+ * נשמר דרך StorageService (SQLite במכשיר, localStorage בדפדפן),
  * ולכן גיבוי ה־JSON מהבית כולל אותו אוטומטית, כמו Academy.
  */
 @Injectable({ providedIn: 'root' })

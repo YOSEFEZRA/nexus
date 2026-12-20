@@ -3,15 +3,17 @@
 ארגז כלים דיגיטלי אישי לאנדרואיד: אפליקציית למידה **Offline-first** ששומרת את המידע במכשיר,
 והופכת אותך לסקרן, לומד ועצמאי יותר — תכנות, רשתות, סייבר, מדע, פסיכולוגיה, דאטה וחשיבה ביקורתית.
 
-> סטטוס: **שלב 4 הושלם** — Toolbox מלא (ממירים וביטים, בודק Regex, מחולל סיסמאות,
-> קטעי קוד ויומן תקלות), בנוסף ל־NetLab מלא משלב 3, Academy משלב 2 ולשלד שלבים 0–1.
-> עדיין אין: SQLite והרצה על מכשיר Android (ראו TODO למטה).
+> סטטוס: **שלבים 0–4 הושלמו + מעבר ל־SQLite** — Academy, NetLab ו־Toolbox מלאים,
+> והאחסון במכשיר רץ על SQLite (ראו למטה).
+> עדיין אין: הרצה על מכשיר Android אמיתי (ראו TODO למטה).
 
 ## סטאק
 
 - **Angular 22** (standalone components, Signals, routing) + TypeScript
 - **Capacitor 9** לאריזה לאנדרואיד (`appId: com.nexus.learningos`)
-- **אחסון מקומי:** `localStorage` מאחורי `StorageService` (בהמשך SQLite — ראו TODO)
+- **אחסון מקומי:** SQLite במכשיר (`@capacitor-community/sqlite` 9, מסד `nexus`,
+  טבלאות `kv_store` + `meta`) מאחורי `StorageService`; בדפדפן — `localStorage`
+  עם אותה התנהגות, וגם כ־fallback אם אתחול SQLite נכשל.
 - ממשק בעברית, RTL, ערכת נושא כהה, Mobile-first
 
 ## הרצה מקומית (דפדפן)
@@ -79,14 +81,17 @@ npx cap open android     # פותח ב־Android Studio → Run על מכשיר/�
     סינון, מועדפים והעתקה; קטעים אישיים ב־CRUD מלא, נשמרים דרך `StorageService` ונכללים בגיבוי.
   - **יומן תקלות:** תסמין/סיבה/פתרון/תגיות/סטטוס, חיפוש וסינון, מונה פתוחות/נפתרו,
     3 דוגמאות לימודיות למחיקה. נשמר ונכלל בגיבוי.
-- **אחסון:** `src/app/core/storage.service.ts` — שכבת הפשטה אחת לכל הנתונים, עם ייצוא/ייבוא JSON.
+- **אחסון:** `src/app/core/storage.service.ts` — ממשק סינכרוני (get/set/remove/exportAll/importAll)
+  מעל מטמון בזיכרון שנטען ב־AppInitializer; כתיבות עוברות בתור אסינכרוני מסודר ל־adapter
+  (`storage-adapter.ts` / `sqlite-adapter.ts`). בהפעלה Native ראשונה מתבצעת מיגרציה
+  חד־פעמית מ־localStorage ל־SQLite (העותק הישן נשאר כגיבוי), ומסך הבית מציג באיזה
+  backend האחסון רץ. פורמט הגיבוי (version 1) לא השתנה.
 
 ## TODO לפי שלבים
 
-- [ ] **SQLite:** להחליף את מימוש ה־`localStorage` ב־`StorageService` בפלאגין SQLite
-      (למשל `@capacitor-community/sqlite`) עם הטבלאות: `tracks`, `concepts`, `flashcards`,
-      `quiz_questions`, `quiz_attempts`, `commands`, `snippets`, `progress_events`, `settings`.
-      הממשק הציבורי של השירות לא משתנה.
+- [x] **SQLite:** אחסון במכשיר עבר ל־SQLite (`kv_store` + `meta`, schema_version=1)
+      עם מיגרציה מ־localStorage ו־fallback. טבלאות מנורמלות (flashcards, snippets…)
+      יבואו כשהנתונים ידרשו שאילתות — ראו docs/decisions.md.
 - [x] **שלב 2 – Academy מלא:** מסלול רשתות עם תוכן אמיתי, כרטיסיות CRUD, מבחן,
       חזרות חכמות (SM-2 מפושט), מילון מושגים, אתגר יומי מבוסס חזרות.
       מסלולים נוספים (Angular, סייבר…) יתווספו כתוכן seed נוסף.
@@ -101,7 +106,7 @@ npx cap open android     # פותח ב־Android Studio → Run על מכשיר/�
 
 ```text
 src/app/
-  core/            # שירותי ליבה (אחסון/גיבוי)
+  core/            # אחסון: storage.service + adapters (SQLite/localStorage) + בדיקות
   features/
     home/          # מסך בית + גיבוי
     academy/       # מסלול רשתות: seed, תזמון SM-2, מבחן, מילון, CRUD (+ בדיקות)

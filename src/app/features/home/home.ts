@@ -16,6 +16,10 @@ export class Home {
   /** הודעת סטטוס לייצוא/ייבוא גיבוי. */
   readonly backupStatus = signal('');
 
+  /** באיזה backend האחסון רץ (SQLite במכשיר / localStorage בדפדפן). */
+  readonly storageBackend = this.storage.backend;
+  readonly storageError = this.storage.lastError;
+
   exportBackup(): void {
     const blob = new Blob([JSON.stringify(this.storage.exportAll(), null, 2)], {
       type: 'application/json',
@@ -35,6 +39,8 @@ export class Home {
     if (!file) return;
     try {
       const count = this.storage.importAll(JSON.parse(await file.text()));
+      // ממתינים שכל הכתיבות יגיעו ל־SQLite/localStorage לפני הטעינה מחדש.
+      await this.storage.flush();
       this.backupStatus.set(`הגיבוי שוחזר: ${count} פריטי נתונים ✔ טוען מחדש…`);
       // טעינה מחדש כדי שכל השירותים יקראו את הנתונים המשוחזרים.
       setTimeout(() => location.reload(), 700);

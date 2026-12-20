@@ -9,7 +9,7 @@ const DATA_KEY = 'academy.networks.v1';
 
 /**
  * Academy — מסלול רשתות.
- * כל הנתונים עוברים דרך StorageService (כרגע localStorage, בהמשך SQLite),
+ * כל הנתונים עוברים דרך StorageService (SQLite במכשיר, localStorage בדפדפן),
  * ולכן גיבוי ה־JSON מהבית כולל אותם אוטומטית.
  */
 @Injectable({ providedIn: 'root' })

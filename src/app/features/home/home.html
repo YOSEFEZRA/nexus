@@ -66,6 +66,18 @@
   @if (backupStatus()) {
     <p class="muted small" role="status">{{ backupStatus() }}</p>
   }
+  <p class="muted small">
+    @if (storageBackend() === 'sqlite') {
+      האחסון רץ על SQLite במכשיר 💾
+    } @else if (storageBackend() === 'localstorage') {
+      האחסון רץ על אחסון מקומי של הדפדפן (localStorage) — באפליקציית האנדרואיד זה SQLite.
+    } @else {
+      טוען אחסון…
+    }
+    @if (storageError()) {
+      <span class="error">שגיאת אחסון אחרונה: {{ storageError() }}</span>
+    }
+  </p>
 </section>
 
 <p class="muted small center">NEXUS עובדת Offline-first · המידע שלך נשאר אצלך בטלפון 🔒</p>

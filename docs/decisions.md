@@ -58,3 +58,36 @@
   בממשק (אישור inline), בלי דיאלוג מערכת.
 - **בלי תלויות חדשות.** אחסון עדיין `localStorage` מאחורי `StorageService`;
   SQLite נשאר שלב נפרד.
+
+## 2026-12-20 — מעבר אחסון ל־SQLite
+
+- **מה השתנה:** במכשיר (Native) האחסון רץ על SQLite אמיתי דרך
+  `@capacitor-community/sqlite` 9.0.0 — מסד `nexus`, טבלאות
+  `kv_store(key, value, updated_at)` ו־`meta(key, value)` עם
+  `schema_version=1`. בדפדפן נשאר `localStorage` עם אותה התנהגות
+  (בלי jeep-sqlite/wasm), וגם כ־fallback אם אתחול SQLite נכשל —
+  האפליקציה לעולם לא נתקעת בגלל אחסון, והסטטוס נראה במסך הבית.
+- **ממשק סינכרוני מעל מטמון:** `StorageService` שומר על
+  get/set/remove/exportAll/importAll. `init()` (מחווט כ־AppInitializer)
+  טוען את כל המפתחות למטמון לפני עליית האפליקציה; כתיבות מעדכנות מטמון
+  מיד ועוברות בתור אסינכרוני מסודר ל־adapter, עם `flush()` לפני reload
+  אחרי ייבוא גיבוי. שום שירות/קומפוננטה לא השתנו.
+- **מיגרציה חד־פעמית:** בהפעלה Native ראשונה, אם `kv_store` ריק וב־
+  localStorage יש מפתחות `nexus:*` — הכול מועתק ל־SQLite, נרשם
+  `migrated_from_localstorage_at` ב־meta, ועותק ה־localStorage נשאר
+  כגיבוי. אם ב־SQLite כבר יש נתונים, לא דורסים כלום.
+- **למה kv_store ולא טבלאות מנורמלות:** כל הנתונים היום הם מסמכי JSON
+  לפי מפתח (`academy.*`, `netlab.*`, `toolbox.*`) שנקראים/נכתבים בשלמותם;
+  אין שאילתות חוצות־רשומות. kv_store נותן עמידות של SQLite (לא נמחק
+  בניקוי מטמון WebView, טרנזקציות, קובץ מסד אחד לגיבוי) בלי לשכתב את
+  כל השירותים ובלי לשבור את פורמט הגיבוי. **הדרך לנרמול עתידי:** כשמודול
+  ידרוש שאילתות (למשל Analytics על progress_events, או חיפוש בכרטיסיות
+  בלי לטעון הכול) — מוסיפים טבלה מנורמלית לאותו מסד, ממגרים אליה את
+  המפתח הרלוונטי מ־kv_store, מעלים schema_version, והשאר ממשיך כרגיל.
+- **אימות:** 70/70 בדיקות (12 חדשות עם adapter/חיבור מזויפים: hydration,
+  סדר כתיבות, מיגרציה, roundtrip גיבוי, fallback, SQL של ה־adapter),
+  production build (ה־adapter הוא lazy chunk שנטען רק ב־Native),
+  `cap sync android` מצא וסינכרן את הפלאגין, ובדיקת Chromium מובייל
+  (הוספת קטע → reload → ייבוא גיבוי) עברה בלי שגיאות JS.
+  **לא נבדק על מכשיר אמיתי** — בסביבת הפיתוח אין Android SDK/Java,
+  אז ה־runtime ה־native של הפלאגין יאומת בהרצה הראשונה על הטלפון.

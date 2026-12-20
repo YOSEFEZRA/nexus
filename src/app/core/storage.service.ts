@@ -1,53 +1,142 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import {
+  LocalStorageAdapter,
+  migrateLocalStorageToAdapter,
+  readLocalStorageEntries,
+  type StorageAdapter,
+  type StorageBackend,
+} from './storage-adapter';
 
 /**
- * שכבת אחסון מקומית של NEXUS.
+ * שכבת אחסון מקומית של NEXUS — SQLite במכשיר, localStorage בדפדפן.
  *
- * שלב 1 (שלד): localStorage — פשוט, עובד בדפדפן וב־Capacitor WebView,
- * ושורד סגירה ופתיחה של האפליקציה בלי אינטרנט.
- *
- * TODO (שלב 1 מלא / שלב 2): להחליף את המימוש הפנימי ב־SQLite
- * (למשל @capacitor-community/sqlite) עם הטבלאות מהתוכנית:
- * tracks, concepts, flashcards, quiz_questions, quiz_attempts,
- * commands, snippets, progress_events, settings.
- * הממשק הציבורי (get/set/remove/exportAll/importAll) יישאר זהה,
- * כך ששאר האפליקציה לא תצטרך להשתנות.
+ * הממשק הציבורי נשאר סינכרוני כמו שהיה (get/set/remove/exportAll/importAll),
+ * כדי ששאר האפליקציה לא תשתנה:
+ * - init() אסינכרוני (מחווט כ־AppInitializer) טוען את כל המפתחות למטמון
+ *   בזיכרון לפני שנוצרות קומפוננטות/שירותים שקוראים אחסון ב־constructor.
+ * - get קורא מהמטמון; set/remove מעדכנים מטמון מיד וכותבים ל־adapter
+ *   בתור אסינכרוני מסודר (בלי מרוצי כתיבה). flush() ממתין לתור.
+ * - ב־Native: SQLite אמיתי (kv_store + meta, ראו sqlite-adapter.ts),
+ *   עם מיגרציה חד־פעמית מ־localStorage בהפעלה ראשונה.
+ * - בדפדפן, או אם אתחול SQLite נכשל: localStorage. האפליקציה לא נתקעת.
  */
 @Injectable({ providedIn: 'root' })
 export class StorageService {
-  private readonly prefix = 'nexus:';
+  /** באיזה backend האחסון רץ כרגע ('loading' עד סיום init). */
+  readonly backend = signal<StorageBackend | 'loading'>('loading');
+  /** שגיאת האתחול/כתיבה האחרונה, אם הייתה (למשל נפילה ל־fallback). */
+  readonly lastError = signal<string | null>(null);
+
+  private readonly cache = new Map<string, string>();
+  private adapter: StorageAdapter | null = null;
+  private initPromise: Promise<void> | null = null;
+  private writeQueue: Promise<void> = Promise.resolve();
+
+  /**
+   * אתחול: בחירת adapter, מיגרציה ב־Native וטעינת המטמון.
+   * הפרמטר מיועד לבדיקות (הזרקת adapter מזויף).
+   */
+  init(adapterFactory?: () => Promise<StorageAdapter>): Promise<void> {
+    this.initPromise ??= this.doInit(adapterFactory);
+    return this.initPromise;
+  }
+
+  private async doInit(adapterFactory?: () => Promise<StorageAdapter>): Promise<void> {
+    try {
+      const adapter = adapterFactory ? await adapterFactory() : await this.defaultAdapter();
+      await adapter.init();
+      if (adapter.backend === 'sqlite') {
+        const migrated = await migrateLocalStorageToAdapter(
+          adapter,
+          readLocalStorageEntries(globalThis.localStorage),
+          new Date().toISOString(),
+        );
+        if (migrated > 0) {
+          console.info(`[NEXUS storage] migrated ${migrated} keys from localStorage to SQLite`);
+        }
+      }
+      const entries = await adapter.loadAll();
+      this.adapter = adapter;
+      this.hydrate(entries);
+      this.backend.set(adapter.backend);
+    } catch (error) {
+      // לעולם לא נתקעים בגלל אחסון: נופלים ל־localStorage ומדווחים.
+      console.error('[NEXUS storage] init failed, falling back to localStorage', error);
+      this.lastError.set(error instanceof Error ? error.message : String(error));
+      const fallback = new LocalStorageAdapter();
+      this.adapter = fallback;
+      this.hydrate(await fallback.loadAll());
+      this.backend.set('localstorage');
+    }
+  }
+
+  private async defaultAdapter(): Promise<StorageAdapter> {
+    if (Capacitor.isNativePlatform()) {
+      const { SqliteStorageAdapter } = await import('./sqlite-adapter');
+      return new SqliteStorageAdapter();
+    }
+    return new LocalStorageAdapter();
+  }
+
+  /** טעינה למטמון בלי לדרוס מפתחות שכבר נכתבו לפני סיום האתחול. */
+  private hydrate(entries: Map<string, string>): void {
+    for (const [key, rawValue] of entries) {
+      if (!this.cache.has(key)) this.cache.set(key, rawValue);
+    }
+  }
 
   get<T>(key: string, fallback: T): T {
+    const raw = this.cache.get(key);
+    if (raw === undefined) return fallback;
     try {
-      const raw = localStorage.getItem(this.prefix + key);
-      return raw === null ? fallback : (JSON.parse(raw) as T);
+      return JSON.parse(raw) as T;
     } catch {
       return fallback;
     }
   }
 
   set<T>(key: string, value: T): void {
-    localStorage.setItem(this.prefix + key, JSON.stringify(value));
+    const rawValue = JSON.stringify(value);
+    this.cache.set(key, rawValue);
+    this.enqueue((adapter) => adapter.set(key, rawValue));
   }
 
   remove(key: string): void {
-    localStorage.removeItem(this.prefix + key);
+    this.cache.delete(key);
+    this.enqueue((adapter) => adapter.remove(key));
   }
 
-  /** ייצוא כל נתוני NEXUS כאובייקט JSON אחד (לגיבוי). */
+  /** ממתין שכל הכתיבות בתור יושלמו (למשל לפני reload אחרי ייבוא גיבוי). */
+  flush(): Promise<void> {
+    return this.writeQueue;
+  }
+
+  private enqueue(operation: (adapter: StorageAdapter) => Promise<void>): void {
+    // אם כתיבה הגיעה לפני init (לא אמור לקרות עם AppInitializer) — מאתחלים.
+    const ready = this.init();
+    this.writeQueue = this.writeQueue
+      .then(async () => {
+        await ready;
+        if (this.adapter) await operation(this.adapter);
+      })
+      .catch((error: unknown) => {
+        console.error('[NEXUS storage] write failed', error);
+        this.lastError.set(error instanceof Error ? error.message : String(error));
+      });
+  }
+
+  /** ייצוא כל נתוני NEXUS כאובייקט JSON אחד (לגיבוי, פורמט version 1). */
   exportAll(): Record<string, unknown> {
-    const out: Record<string, unknown> = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(this.prefix)) {
-        try {
-          out[k.slice(this.prefix.length)] = JSON.parse(localStorage.getItem(k) ?? 'null');
-        } catch {
-          /* מדלגים על ערך פגום */
-        }
+    const data: Record<string, unknown> = {};
+    for (const [key, rawValue] of this.cache) {
+      try {
+        data[key] = JSON.parse(rawValue);
+      } catch {
+        /* מדלגים על ערך פגום */
       }
     }
-    return { app: 'NEXUS', version: 1, exportedAt: new Date().toISOString(), data: out };
+    return { app: 'NEXUS', version: 1, exportedAt: new Date().toISOString(), data };
   }
 
   /** ייבוא גיבוי שיוצא מ־exportAll. מחזיר כמה מפתחות שוחזרו. */
