@@ -1,0 +1,13 @@
+.challenge{border-color:rgba(34,200,165,.5)}
+.challenge h2{margin:.6rem 0 .3rem}
+.module{display:flex;align-items:center;gap:.9rem}
+.module:active{border-color:var(--accent)}
+.module-icon{font-size:1.7rem}
+.module .block{display:block;font-size:.88rem;margin-top:.15rem;line-height:1.45}
+.arrow{margin-inline-start:auto;font-size:1.4rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:.5rem}
+.stat-num{font-size:1.6rem;font-weight:800}
+.small{font-size:.83rem}
+.center{text-align:center}
+.row{display:flex;gap:.6rem;flex-wrap:wrap}
+.file-btn{margin:0}

@@ -1,0 +1,71 @@
+<h1>שלום 👋</h1>
+<p class="muted">ארגז הכלים האישי שלך ללמידה — תכנות, רשתות, סייבר ומדע. הכול נשמר במכשיר, בלי אינטרנט ובלי שרת.</p>
+
+<section class="card challenge">
+  <span class="chip">אתגר יומי · 5–10 דקות</span>
+  <h2>החזרות של היום ב־Academy</h2>
+  <p class="muted">
+    @if (academy.dueToday().length > 0) {
+      {{ academy.dueToday().length }} כרטיסיות רשתות מחכות לחזרה היום. סשן אחד קצר שומר על הרצף.
+    } @else {
+      סיימת את כל החזרות להיום 🎉 אפשר לתרגל חופשי או לעשות מבחן רשתות.
+    }
+  </p>
+  <a class="btn teal" routerLink="/academy">להתחיל את האתגר</a>
+</section>
+
+<h2>המודולים שלך</h2>
+
+<a class="card module" routerLink="/academy">
+  <span class="module-icon" aria-hidden="true">🎓</span>
+  <span>
+    <strong>Academy</strong>
+    <span class="muted block">אוניברסיטה אישית: מסלולים, כרטיסיות, מבחנים וחזרות חכמות.</span>
+  </span>
+  <span class="arrow" aria-hidden="true">‹</span>
+</a>
+
+<a class="card module" routerLink="/netlab">
+  <span class="module-icon" aria-hidden="true">🌐</span>
+  <span>
+    <strong>NetLab</strong>
+    <span class="muted block">מעבדת רשתות בכיס: Subnetting, פרוטוקולים, DNS ופקודות.</span>
+  </span>
+  <span class="arrow" aria-hidden="true">‹</span>
+</a>
+
+<a class="card module" routerLink="/toolbox">
+  <span class="module-icon" aria-hidden="true">🧰</span>
+  <span>
+    <strong>Toolbox</strong>
+    <span class="muted block">כלי מפתחים: המרות בינארי/הקס, Regex, סיסמאות וקטעי קוד.</span>
+  </span>
+  <span class="arrow" aria-hidden="true">‹</span>
+</a>
+
+<section class="card">
+  <h2 style="margin-top:0">ההתקדמות שלך</h2>
+  <div class="stats">
+    <div><div class="stat-num">{{ academy.dueToday().length }}</div><div class="muted">לחזרה היום</div></div>
+    <div><div class="stat-num">{{ academy.masteredCount() }}/{{ academy.cards().length }}</div><div class="muted">כרטיסיות בשלות</div></div>
+    <div><div class="stat-num">{{ academy.bestQuizPercent() === null ? '—' : academy.bestQuizPercent() + '%' }}</div><div class="muted">ציון מבחן מיטבי</div></div>
+  </div>
+  <p class="muted small">מסלול רשתות ב־Academy. (בהמשך: Analytics עם גרפים ורצף ימים.)</p>
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0">גיבוי הנתונים</h2>
+  <p class="muted">המידע נשמר רק במכשיר הזה. ייצא אותו לקובץ JSON כדי לא לאבד כלום, וייבא אותו בחזרה בכל זמן.</p>
+  <div class="row">
+    <button class="btn" type="button" (click)="exportBackup()">ייצוא JSON</button>
+    <label class="btn ghost file-btn">
+      ייבוא JSON
+      <input type="file" accept="application/json,.json" hidden (change)="importBackup($event)" />
+    </label>
+  </div>
+  @if (backupStatus()) {
+    <p class="muted small" role="status">{{ backupStatus() }}</p>
+  }
+</section>
+
+<p class="muted small center">NEXUS עובדת Offline-first · המידע שלך נשאר אצלך בטלפון 🔒</p>

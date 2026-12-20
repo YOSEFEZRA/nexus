@@ -1,0 +1,29 @@
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">N</span>
+    <div>
+      <div class="brand-name">NEXUS</div>
+      <div class="brand-sub">Personal Learning OS</div>
+    </div>
+  </div>
+  <span class="chip">Offline-first</span>
+</header>
+
+<main class="page">
+  <router-outlet />
+</main>
+
+<nav class="bottom-nav" aria-label="ניווט ראשי">
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+    <span class="icon" aria-hidden="true">⌂</span><span>בית</span>
+  </a>
+  <a routerLink="/academy" routerLinkActive="active">
+    <span class="icon" aria-hidden="true">🎓</span><span>Academy</span>
+  </a>
+  <a routerLink="/netlab" routerLinkActive="active">
+    <span class="icon" aria-hidden="true">🌐</span><span>NetLab</span>
+  </a>
+  <a routerLink="/toolbox" routerLinkActive="active">
+    <span class="icon" aria-hidden="true">🧰</span><span>Toolbox</span>
+  </a>
+</nav>

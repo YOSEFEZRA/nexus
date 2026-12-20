@@ -1,0 +1,180 @@
+<h1>🎓 Academy</h1>
+<p class="muted">האוניברסיטה הפרטית שלך. המסלול הראשון: <strong>רשתות</strong> — כרטיסיות עם חזרות חכמות, מבחן ומילון מושגים.</p>
+
+<section class="card stats-card" aria-label="התקדמות במסלול רשתות">
+  <div class="stats">
+    <div><div class="stat-num">{{ svc.dueToday().length }}</div><div class="muted small">לחזרה היום</div></div>
+    <div><div class="stat-num">{{ svc.masteredCount() }}/{{ svc.cards().length }}</div><div class="muted small">כרטיסיות בשלות</div></div>
+    <div><div class="stat-num">{{ svc.bestQuizPercent() === null ? '—' : svc.bestQuizPercent() + '%' }}</div><div class="muted small">ציון מבחן מיטבי</div></div>
+    <div><div class="stat-num">{{ svc.attempts().length }}</div><div class="muted small">ניסיונות מבחן</div></div>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="מצבי Academy">
+  <button type="button" [class.active]="tab() === 'study'" (click)="setTab('study')">לימוד</button>
+  <button type="button" [class.active]="tab() === 'quiz'" (click)="setTab('quiz')">מבחן</button>
+  <button type="button" [class.active]="tab() === 'cards'" (click)="setTab('cards')">כרטיסיות</button>
+  <button type="button" [class.active]="tab() === 'glossary'" (click)="setTab('glossary')">מילון</button>
+</nav>
+
+@if (tab() === 'study') {
+  <section class="card">
+    @if (!sessionDone() && currentCard(); as card) {
+      <div class="row spread">
+        <span class="chip">{{ card.topic }}</span>
+        <span class="muted small">כרטיסייה {{ sessionIndex() + 1 }} מתוך {{ sessionTotal() }}</span>
+      </div>
+      <div class="progress" aria-hidden="true"><span [style.width.%]="(sessionRated() / sessionTotal()) * 100"></span></div>
+      <button class="flashcard" type="button" (click)="flip()" aria-label="היפוך כרטיסייה">
+        @if (!flipped()) {
+          <span class="q">{{ card.question }}</span>
+          <span class="muted small">הקש כדי לחשוף את התשובה</span>
+        } @else {
+          <span class="a">{{ card.answer }}</span>
+          <span class="muted small">הקש כדי לחזור לשאלה</span>
+        }
+      </button>
+      @if (flipped()) {
+        <p class="muted small center">כמה ידעת את זה?</p>
+        <div class="row">
+          <button class="btn ghost" type="button" (click)="rate('unknown')">לא יודע</button>
+          <button class="btn ghost" type="button" (click)="rate('partial')">בערך</button>
+          <button class="btn teal" type="button" (click)="rate('known')">יודע ✔</button>
+        </div>
+      }
+    } @else {
+      <div class="center done">
+        <div class="done-icon" aria-hidden="true">🎉</div>
+        @if (sessionRated() > 0) {
+          <h2>סיימת את הסשן!</h2>
+          <p class="muted">דירגת {{ sessionRated() }} כרטיסיות. החזרות הבאות כבר מתוזמנות לפי מה שידעת.</p>
+        } @else {
+          <h2>אין כרטיסיות לחזרה כרגע</h2>
+          <p class="muted">כל הכרטיסיות מתוזמנות לעתיד. @if (nextDueLabel()) { החזרה הבאה: {{ nextDueLabel() }}. }</p>
+        }
+        @if (svc.dueToday().length > 0) {
+          <p class="muted small">עוד {{ svc.dueToday().length }} כרטיסיות מחכות היום.</p>
+          <button class="btn teal" type="button" (click)="startSession(false)">סשן נוסף</button>
+        } @else {
+          <button class="btn ghost" type="button" (click)="startSession(true)">תרגול חופשי בכל זאת</button>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (tab() === 'quiz') {
+  <section class="card">
+    @if (quizStarted() && currentQuestion(); as q) {
+      <div class="row spread">
+        <span class="chip">{{ q.topic }}</span>
+        <span class="muted small">שאלה {{ quizIndex() + 1 }} מתוך {{ svc.quizQuestions.length }}</span>
+      </div>
+      <div class="progress" aria-hidden="true"><span [style.width.%]="(quizIndex() / svc.quizQuestions.length) * 100"></span></div>
+      <h2 class="quiz-q">{{ q.question }}</h2>
+      <div class="choices">
+        @for (choice of q.choices; track $index) {
+          <button type="button" class="choice"
+            [class.correct]="quizPicked() !== null && $index === q.correctIndex"
+            [class.wrong]="quizPicked() === $index && $index !== q.correctIndex"
+            [disabled]="quizPicked() !== null"
+            (click)="pickAnswer($index)">{{ choice }}</button>
+        }
+      </div>
+      @if (quizPicked() !== null) {
+        <p class="explanation" role="status">
+          @if (quizPicked() === q.correctIndex) { <strong>נכון ✔</strong> } @else { <strong>לא בדיוק.</strong> }
+          {{ q.explanation }}
+        </p>
+        <button class="btn teal" type="button" (click)="nextQuestion()">
+          {{ quizIndex() + 1 >= svc.quizQuestions.length ? 'לסיום ולציון' : 'השאלה הבאה' }}
+        </button>
+      }
+    } @else if (quizResult(); as result) {
+      <div class="center done">
+        <div class="done-icon" aria-hidden="true">🏆</div>
+        <h2>הציון שלך: {{ result.score }}/{{ result.total }} ({{ result.percent }}%)</h2>
+        <p class="muted">הניסיון נשמר. הציון המיטבי שלך עד כה: {{ svc.bestQuizPercent() }}%.</p>
+        <button class="btn teal" type="button" (click)="startQuiz()">מבחן נוסף</button>
+      </div>
+    } @else {
+      <h2 style="margin-top:0">מבחן רשתות</h2>
+      <p class="muted">{{ svc.quizQuestions.length }} שאלות אמריקאיות עם הסבר לכל תשובה.
+        @if (svc.lastAttempt(); as last) { בפעם האחרונה: {{ last.score }}/{{ last.total }} ({{ last.percent }}%). }
+      </p>
+      <button class="btn teal" type="button" (click)="startQuiz()">להתחיל מבחן</button>
+    }
+  </section>
+}
+
+@if (tab() === 'cards') {
+  <section class="card">
+    <div class="row spread">
+      <h2 style="margin:0">הכרטיסיות שלי ({{ filteredCards().length }})</h2>
+      <button class="btn teal" type="button" (click)="openAddForm()">+ כרטיסייה</button>
+    </div>
+
+    @if (showForm()) {
+      <form class="card-form" (ngSubmit)="saveCard()">
+        <label for="fq">שאלה</label>
+        <textarea id="fq" name="fq" rows="2" [(ngModel)]="formQuestion" required></textarea>
+        <label for="fa">תשובה</label>
+        <textarea id="fa" name="fa" rows="3" [(ngModel)]="formAnswer" required></textarea>
+        <label for="ft">נושא</label>
+        <input id="ft" name="ft" type="text" [(ngModel)]="formTopic" placeholder="למשל: DNS ו־DHCP" />
+        <div class="row">
+          <button class="btn teal" type="submit">{{ editingId() ? 'שמירת שינויים' : 'הוספה' }}</button>
+          <button class="btn ghost" type="button" (click)="showForm.set(false)">ביטול</button>
+        </div>
+      </form>
+    }
+
+    <label for="card-search">חיפוש</label>
+    <input id="card-search" type="text" placeholder="חפש שאלה, תשובה או נושא…"
+      [ngModel]="cardSearch()" (ngModelChange)="cardSearch.set($event)" />
+    <label for="topic-filter">סינון לפי נושא</label>
+    <select id="topic-filter" [ngModel]="topicFilter()" (ngModelChange)="topicFilter.set($event)">
+      <option value="">כל הנושאים</option>
+      @for (topic of svc.topics(); track topic) { <option [value]="topic">{{ topic }}</option> }
+    </select>
+
+    <ul class="card-list">
+      @for (card of filteredCards(); track card.id) {
+        <li>
+          <div>
+            <strong>{{ card.question }}</strong>
+            <span class="muted small block">{{ card.topic }} · {{ dueLabel(card) }}@if (!card.seeded) { · אישית }</span>
+          </div>
+          <div class="row tight-row">
+            <button class="btn ghost small-btn" type="button" (click)="openEditForm(card)">עריכה</button>
+            <button class="btn ghost small-btn danger" type="button" (click)="deleteCard(card)">מחיקה</button>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">לא נמצאו כרטיסיות שמתאימות לחיפוש.</li>
+      }
+    </ul>
+
+    <button class="btn ghost" type="button" (click)="resetSeed()">איפוס לתוכן ההתחלתי של מסלול רשתות</button>
+  </section>
+}
+
+@if (tab() === 'glossary') {
+  <section class="card">
+    <h2 style="margin-top:0">מילון מושגים — רשתות</h2>
+    <label for="glossary-search">חיפוש מושג</label>
+    <input id="glossary-search" type="text" placeholder="למשל: NAT, שער, פורט…"
+      [ngModel]="glossarySearch()" (ngModelChange)="glossarySearch.set($event)" />
+    <ul class="card-list">
+      @for (concept of filteredConcepts(); track concept.term) {
+        <li class="concept">
+          <strong>{{ concept.term }}</strong> <span class="muted small mono">{{ concept.english }}</span>
+          <span class="block">{{ concept.definition }}</span>
+          <span class="muted small block">דוגמה: {{ concept.example }}</span>
+        </li>
+      } @empty {
+        <li class="muted">לא נמצא מושג שמתאים לחיפוש.</li>
+      }
+    </ul>
+  </section>
+}

@@ -1,0 +1,49 @@
+:root{
+  --bg:#0b1020; --surface:#151b31; --surface-2:#1c2442; --border:#2a3358;
+  --text:#eef1ff; --muted:#a7b0d4; --accent:#7c6cff; --accent-2:#22c8a5;
+  --warn:#ffb454; --danger:#ff6b81; --radius:18px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(900px 500px at 85% -10%,#2a2370 0,transparent 60%),var(--bg);
+  color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+h1{font-size:1.55rem;margin:.2rem 0 .4rem}
+h2{font-size:1.12rem;margin:1.2rem 0 .6rem}
+p{line-height:1.55}
+.muted{color:var(--muted)}
+.card{
+  background:linear-gradient(160deg,var(--surface-2),var(--surface));
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:1rem;margin:.7rem 0;box-shadow:0 10px 28px rgba(0,0,0,.35);
+}
+.btn{
+  display:inline-block;background:var(--accent);color:#fff;border:0;cursor:pointer;
+  padding:.65rem 1.1rem;border-radius:12px;font-size:.95rem;font-weight:600;
+}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.teal{background:var(--accent-2);color:#04231b}
+.chip{
+  display:inline-block;background:rgba(124,108,255,.18);color:#c9c2ff;
+  border:1px solid rgba(124,108,255,.45);border-radius:999px;
+  padding:.15rem .65rem;font-size:.78rem;font-weight:600;
+}
+input[type=text],input[type=number]{
+  width:100%;background:#0d1328;border:1px solid var(--border);color:var(--text);
+  border-radius:12px;padding:.7rem .8rem;font-size:1rem;direction:ltr;text-align:left;
+}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:.7rem 0 .3rem}
+ul.tight{margin:.4rem 0;padding-inline-start:1.2rem;line-height:1.7;color:var(--muted)}
+.mono{font-family:ui-monospace,Consolas,Menlo,monospace;direction:ltr;unicode-bidi:embed}
+.error{color:var(--danger);font-size:.9rem;margin-top:.5rem}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.8rem}
+.result-grid .cell{background:#0d1328;border:1px solid var(--border);border-radius:12px;padding:.6rem .7rem}
+.result-grid .k{font-size:.75rem;color:var(--muted)}
+.result-grid .v{font-weight:700;margin-top:.15rem;word-break:break-all}

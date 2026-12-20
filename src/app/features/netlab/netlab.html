@@ -1,0 +1,36 @@
+<h1>🌐 NetLab</h1>
+<p class="muted">מעבדת רשתות בכיס: לומדים איך האינטרנט באמת עובד — דרך חישובים, סימולציות וחידונים, לא רק קריאה.</p>
+
+<section class="card">
+  <span class="chip">כלי עובד · מחשבון Subnetting</span>
+  <label for="ip">כתובת IP</label>
+  <input id="ip" type="text" [(ngModel)]="ip" placeholder="192.168.1.10" inputmode="decimal" />
+  <label for="cidr">CIDR (אורך קידומת, 0–32)</label>
+  <input id="cidr" type="number" [(ngModel)]="cidr" min="0" max="32" />
+  <button class="btn" type="button" style="margin-top:.9rem" (click)="calculate()">חשב רשת</button>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (result(); as r) {
+    <div class="result-grid mono">
+      <div class="cell"><div class="k">כתובת רשת</div><div class="v">{{ r.network }}</div></div>
+      <div class="cell"><div class="k">Broadcast</div><div class="v">{{ r.broadcast }}</div></div>
+      <div class="cell"><div class="k">מארח ראשון</div><div class="v">{{ r.firstHost }}</div></div>
+      <div class="cell"><div class="k">מארח אחרון</div><div class="v">{{ r.lastHost }}</div></div>
+      <div class="cell"><div class="k">מסיכת רשת</div><div class="v">{{ r.netmask }}</div></div>
+      <div class="cell"><div class="k">מארחים שמישים</div><div class="v">{{ r.usableHosts }}</div></div>
+    </div>
+  }
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0">מה יבוא בשלב 3</h2>
+  <ul class="tight">
+    <li>הסבר צעד־אחר־צעד לחישוב Subnetting, לא רק תוצאה</li>
+    <li>חידון פורטים ופרוטוקולים (DNS, DHCP, TCP/UDP)</li>
+    <li>סימולטור: מה קורה כשמקלידים כתובת בדפדפן</li>
+    <li>מילון פקודות Linux ו־Windows</li>
+    <li>בניית טופולוגיות רשת וירטואליות</li>
+  </ul>
+</section>

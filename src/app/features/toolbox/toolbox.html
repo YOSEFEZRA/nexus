@@ -1,0 +1,27 @@
+<h1>🧰 Toolbox</h1>
+<p class="muted">ארגז הכלים הטכנולוגי שלך: כלים קטנים שפותחים כל יום, בלי אינטרנט ובלי לחפש אתר חיצוני.</p>
+
+<section class="card">
+  <span class="chip">כלי עובד · ממיר בסיסים</span>
+  <label for="decimal">מספר עשרוני (Decimal)</label>
+  <input id="decimal" type="text" [(ngModel)]="decimal" (ngModelChange)="convert()" placeholder="255" inputmode="numeric" />
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else {
+    <div class="result-grid mono">
+      <div class="cell"><div class="k">בינארי (Binary)</div><div class="v">{{ binary() }}</div></div>
+      <div class="cell"><div class="k">הקסדצימלי (Hex)</div><div class="v">{{ hex() }}</div></div>
+    </div>
+  }
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0">מה יבוא בשלב 4</h2>
+  <ul class="tight">
+    <li>בודק Regex עם דוגמאות והסבר התאמות</li>
+    <li>מחולל סיסמאות מקומי (בלי שליחה לשום שרת)</li>
+    <li>מאגר קטעי קוד ופקודות Terminal עם חיפוש מהיר</li>
+    <li>מחשבוני המרות ונתונים</li>
+    <li>יומן תקלות ופתרונות</li>
+  </ul>
+</section>
