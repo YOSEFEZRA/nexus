@@ -70,12 +70,15 @@ describe('scheduleCard (SM-2 מפושט)', () => {
 
 describe('dueCards', () => {
   it('כולל מאוחרות והיום, לא מחר, ממוין מהישנה', () => {
+    // תאריכים מקומיים, כדי שהבדיקה לא תהיה תלויה באזור הזמן של המכונה
+    const local = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
     const cards = [
-      card({ id: 'tomorrow', dueAt: '2026-12-21T09:00:00.000Z' }),
-      card({ id: 'today-late', dueAt: '2026-12-20T23:00:00.000Z' }),
-      card({ id: 'overdue', dueAt: '2026-12-18T09:00:00.000Z' }),
+      card({ id: 'tomorrow', dueAt: local(21, 9) }),
+      card({ id: 'today-late', dueAt: local(20, 23) }),
+      card({ id: 'overdue', dueAt: local(18, 9) }),
     ];
-    expect(dueCards(cards, NOW).map((c) => c.id)).toEqual(['overdue', 'today-late']);
+    const now = new Date(2026, 11, 20, 12);
+    expect(dueCards(cards, now).map((c) => c.id)).toEqual(['overdue', 'today-late']);
   });
 });
 

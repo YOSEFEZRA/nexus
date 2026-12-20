@@ -1,36 +1,279 @@
 <h1>🌐 NetLab</h1>
 <p class="muted">מעבדת רשתות בכיס: לומדים איך האינטרנט באמת עובד — דרך חישובים, סימולציות וחידונים, לא רק קריאה.</p>
 
-<section class="card">
-  <span class="chip">כלי עובד · מחשבון Subnetting</span>
-  <label for="ip">כתובת IP</label>
-  <input id="ip" type="text" [(ngModel)]="ip" placeholder="192.168.1.10" inputmode="decimal" />
-  <label for="cidr">CIDR (אורך קידומת, 0–32)</label>
-  <input id="cidr" type="number" [(ngModel)]="cidr" min="0" max="32" />
-  <button class="btn" type="button" style="margin-top:.9rem" (click)="calculate()">חשב רשת</button>
+<nav class="tabs" aria-label="כלי NetLab">
+  <button type="button" [class.active]="tab() === 'subnet'" (click)="setTab('subnet')">Subnetting</button>
+  <button type="button" [class.active]="tab() === 'ports'" (click)="setTab('ports')">פורטים</button>
+  <button type="button" [class.active]="tab() === 'dns'" (click)="setTab('dns')">DNS</button>
+  <button type="button" [class.active]="tab() === 'commands'" (click)="setTab('commands')">פקודות</button>
+</nav>
 
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-  }
-  @if (result(); as r) {
-    <div class="result-grid mono">
-      <div class="cell"><div class="k">כתובת רשת</div><div class="v">{{ r.network }}</div></div>
-      <div class="cell"><div class="k">Broadcast</div><div class="v">{{ r.broadcast }}</div></div>
-      <div class="cell"><div class="k">מארח ראשון</div><div class="v">{{ r.firstHost }}</div></div>
-      <div class="cell"><div class="k">מארח אחרון</div><div class="v">{{ r.lastHost }}</div></div>
-      <div class="cell"><div class="k">מסיכת רשת</div><div class="v">{{ r.netmask }}</div></div>
-      <div class="cell"><div class="k">מארחים שמישים</div><div class="v">{{ r.usableHosts }}</div></div>
+@if (tab() === 'subnet') {
+  <section class="card">
+    <span class="chip">מחשבון Subnetting · עם הסבר צעד־אחר־צעד</span>
+    <label for="ip">כתובת IP</label>
+    <input id="ip" type="text" [(ngModel)]="ip" placeholder="192.168.1.10" inputmode="decimal" />
+    <label for="cidr">CIDR (אורך קידומת, 0–32)</label>
+    <input id="cidr" type="number" [(ngModel)]="cidr" min="0" max="32" />
+    <button class="btn" type="button" style="margin-top:.9rem" (click)="calculate()">חשב רשת</button>
+
+    @if (subnetError()) {
+      <p class="error" role="alert">{{ subnetError() }}</p>
+    }
+    @if (explanation(); as ex) {
+      <div class="result-grid">
+        <div class="cell"><div class="k">כתובת רשת</div><div class="v">{{ ex.result.network }}</div></div>
+        <div class="cell"><div class="k">Broadcast</div><div class="v">{{ ex.result.broadcast }}</div></div>
+        <div class="cell"><div class="k">מארח ראשון</div><div class="v">{{ ex.result.firstHost }}</div></div>
+        <div class="cell"><div class="k">מארח אחרון</div><div class="v">{{ ex.result.lastHost }}</div></div>
+        <div class="cell"><div class="k">מסיכת רשת</div><div class="v">{{ ex.result.netmask }}</div></div>
+        <div class="cell"><div class="k">מארחים שמישים</div><div class="v">{{ ex.result.usableHosts }}</div></div>
+        <div class="cell"><div class="k">ביטי מארח</div><div class="v">{{ ex.hostBits }}</div></div>
+        <div class="cell"><div class="k">גודל בלוק</div><div class="v">{{ ex.blockSize }}</div></div>
+      </div>
+
+      <h3>הייצוג הבינארי</h3>
+      <p class="muted small">
+        <span class="legend net"></span> ביטי רשת ({{ ex.cidr }})
+        <span class="legend host"></span> ביטי מארח ({{ ex.hostBits }})
+      </p>
+      <div class="binary mono" dir="ltr">
+        <div class="bin-row"><span class="bin-label">IP</span><span class="bits">@for (b of ex.ipBits; track $index) {<span [class.net]="b.isNetwork" [class.host]="!b.isNetwork">{{ b.separatorBefore ? '.' : '' }}{{ b.bit }}</span>}</span></div>
+        <div class="bin-row"><span class="bin-label">Mask</span><span class="bits">@for (b of ex.maskBits; track $index) {<span [class.net]="b.isNetwork" [class.host]="!b.isNetwork">{{ b.separatorBefore ? '.' : '' }}{{ b.bit }}</span>}</span></div>
+        <div class="bin-row"><span class="bin-label">Network</span><span class="bits">@for (b of ex.networkBits; track $index) {<span [class.net]="b.isNetwork" [class.host]="!b.isNetwork">{{ b.separatorBefore ? '.' : '' }}{{ b.bit }}</span>}</span></div>
+        <div class="bin-row"><span class="bin-label">Broadcast</span><span class="bits">@for (b of ex.broadcastBits; track $index) {<span [class.net]="b.isNetwork" [class.host]="!b.isNetwork">{{ b.separatorBefore ? '.' : '' }}{{ b.bit }}</span>}</span></div>
+      </div>
+
+      <h3>איך הגענו לזה?</h3>
+      <ol class="steps">
+        @for (step of ex.steps; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ol>
+    }
+  </section>
+
+  <section class="card">
+    <span class="chip">מצב תרגול</span>
+    <h2 style="margin-top:.5rem">חשב בעצמך</h2>
+    <p>
+      נתונה הכתובת <span class="mono" dir="ltr"><strong>{{ practice().ip }}/{{ practice().cidr }}</strong></span> —
+      מה כתובת הרשת, מה ה־Broadcast, וכמה מארחים שמישים יש?
+    </p>
+    <label for="p-network">כתובת רשת</label>
+    <input id="p-network" type="text" [(ngModel)]="practiceNetwork" placeholder="192.168.1.0" inputmode="decimal" />
+    <label for="p-broadcast">כתובת Broadcast</label>
+    <input id="p-broadcast" type="text" [(ngModel)]="practiceBroadcast" placeholder="192.168.1.255" inputmode="decimal" />
+    <label for="p-hosts">מארחים שמישים</label>
+    <input id="p-hosts" type="number" [(ngModel)]="practiceHosts" placeholder="254" min="0" />
+    <div class="row">
+      <button class="btn teal" type="button" (click)="checkPractice()">בדוק תשובות</button>
+      <button class="btn ghost" type="button" (click)="newPractice()">שאלה חדשה</button>
     </div>
-  }
-</section>
 
-<section class="card">
-  <h2 style="margin-top:0">מה יבוא בשלב 3</h2>
-  <ul class="tight">
-    <li>הסבר צעד־אחר־צעד לחישוב Subnetting, לא רק תוצאה</li>
-    <li>חידון פורטים ופרוטוקולים (DNS, DHCP, TCP/UDP)</li>
-    <li>סימולטור: מה קורה כשמקלידים כתובת בדפדפן</li>
-    <li>מילון פקודות Linux ו־Windows</li>
-    <li>בניית טופולוגיות רשת וירטואליות</li>
-  </ul>
-</section>
+    @if (practiceCheck(); as check) {
+      <div class="explanation" role="status">
+        <p style="margin-top:0">
+          <strong>{{ check.correctCount }}/{{ check.total }} נכונות</strong>
+          @if (check.correctCount === 3) { 🎉 מושלם! }
+        </p>
+        <ul class="tight">
+          <li>{{ check.networkOk ? '✔' : '✘' }} רשת: <span class="mono" dir="ltr">{{ practice().expected.network }}</span></li>
+          <li>{{ check.broadcastOk ? '✔' : '✘' }} Broadcast: <span class="mono" dir="ltr">{{ practice().expected.broadcast }}</span></li>
+          <li>{{ check.hostsOk ? '✔' : '✘' }} מארחים שמישים: <span class="mono" dir="ltr">{{ practice().expected.usableHosts }}</span></li>
+        </ul>
+        @if (practiceExplanation(); as pex) {
+          <ol class="steps">
+            @for (step of pex.steps; track $index) {
+              <li>{{ step }}</li>
+            }
+          </ol>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (tab() === 'ports') {
+  <section class="card">
+    <span class="chip">חידון פורטים ופרוטוקולים · 20 שירותים נפוצים</span>
+
+    @if (!quizStarted() && !quizResult()) {
+      <h2 style="margin-top:.5rem">מכיר את הפורטים?</h2>
+      <p class="muted">
+        10 שאלות רב־ברירה בשני הכיוונים: שירות ← פורט ופורט ← שירות,
+        עם משוב והסבר מיד אחרי כל תשובה.
+      </p>
+      @if (svc.portsAttemptsCount() > 0) {
+        <p class="muted small">
+          ציון מיטבי: <strong>{{ svc.bestPortsPercent() }}%</strong> ·
+          ניסיונות: {{ svc.portsAttemptsCount() }}
+        </p>
+      }
+      <button class="btn" type="button" (click)="startPortsQuiz()">התחל חידון</button>
+    }
+
+    @if (quizStarted() && currentPortQuestion(); as q) {
+      <p class="muted small">שאלה {{ quizIndex() + 1 }} מתוך {{ quizQuestions().length }}</p>
+      <div class="progress" aria-hidden="true">
+        <span [style.width.%]="((quizIndex() + 1) / quizQuestions().length) * 100"></span>
+      </div>
+      <h2 class="quiz-q">{{ q.question }}</h2>
+      <div class="choices">
+        @for (choice of q.choices; track $index) {
+          <button
+            type="button"
+            class="choice mono-choice"
+            [class.correct]="quizPicked() !== null && $index === q.correctIndex"
+            [class.wrong]="quizPicked() === $index && $index !== q.correctIndex"
+            (click)="pickPortAnswer($index)"
+          >{{ choice }}</button>
+        }
+      </div>
+      @if (quizPicked() !== null) {
+        <p class="explanation" role="status">
+          {{ quizPicked() === q.correctIndex ? '✔ נכון! ' : '✘ לא בדיוק. ' }}{{ q.explanation }}
+        </p>
+        <button class="btn" type="button" (click)="nextPortQuestion()">
+          {{ quizIndex() + 1 >= quizQuestions().length ? 'סיום וציון' : 'שאלה הבאה' }}
+        </button>
+      }
+    }
+
+    @if (quizResult(); as result) {
+      <div class="done center">
+        <div class="done-icon" aria-hidden="true">{{ result.percent >= 80 ? '🏆' : result.percent >= 50 ? '💪' : '🌱' }}</div>
+        <h2>{{ result.score }}/{{ result.total }} · {{ result.percent }}%</h2>
+        <p class="muted">
+          ציון מיטבי עד היום: {{ svc.bestPortsPercent() }}% ·
+          סך ניסיונות: {{ svc.portsAttemptsCount() }}
+        </p>
+        <button class="btn" type="button" (click)="startPortsQuiz()">חידון נוסף</button>
+      </div>
+    }
+  </section>
+}
+
+@if (tab() === 'dns') {
+  <section class="card">
+    <span class="chip">סימולטור · מה קורה כשמקלידים כתובת בדפדפן</span>
+    <label for="domain">דומיין</label>
+    <input id="domain" type="text" [(ngModel)]="domain" placeholder="example.com" inputmode="url" />
+    <button class="btn" type="button" style="margin-top:.9rem" (click)="startDnsSim()">התחל סימולציה</button>
+    <p class="muted small">
+      זו סימולציה לימודית שעובדת בלי אינטרנט: כתובת ה־IP מדומה וקבועה לדומיין,
+      ולא מתבצעת שום שאילתת DNS אמיתית.
+    </p>
+    @if (dnsError()) {
+      <p class="error" role="alert">{{ dnsError() }}</p>
+    }
+
+    @if (currentDnsStep(); as step) {
+      <p class="muted small">צעד {{ dnsStepIndex() + 1 }} מתוך {{ steps().length }} · <span class="mono" dir="ltr">{{ dnsDomain() }}</span></p>
+      <div class="progress" aria-hidden="true">
+        <span [style.width.%]="((dnsStepIndex() + 1) / steps().length) * 100"></span>
+      </div>
+
+      <ol class="dns-timeline">
+        @for (s of steps(); track s.id; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="dns-dot"
+              [class.done]="i < dnsStepIndex()"
+              [class.current]="i === dnsStepIndex()"
+              [attr.aria-label]="'צעד ' + (i + 1) + ': ' + s.title"
+              (click)="goToDnsStep(i)"
+            >{{ i < dnsStepIndex() ? '✔' : i + 1 }}</button>
+            <span [class.current-label]="i === dnsStepIndex()">{{ s.title }}</span>
+          </li>
+        }
+      </ol>
+
+      <div class="explanation">
+        <h3 style="margin-top:0">{{ step.title }}</h3>
+        <p class="muted small" style="margin-top:-.4rem">{{ step.actor }}</p>
+        <p>{{ step.detail }}</p>
+        @if (step.wire) {
+          <p class="wire mono" dir="ltr">{{ step.wire }}</p>
+        }
+      </div>
+
+      <div class="row spread">
+        <button class="btn ghost" type="button" [disabled]="dnsStepIndex() === 0" (click)="prevDnsStep()">הקודם</button>
+        <button
+          class="btn"
+          type="button"
+          [disabled]="dnsStepIndex() >= steps().length - 1"
+          (click)="nextDnsStep()"
+        >הבא</button>
+      </div>
+      @if (dnsStepIndex() >= steps().length - 1) {
+        <p class="muted small center">סיימת את המסלול המלא — ממטמון מקומי ועד רינדור 🎉</p>
+      }
+    }
+  </section>
+}
+
+@if (tab() === 'commands') {
+  <section class="card">
+    <span class="chip">מילון פקודות רשת · Linux ו־Windows</span>
+    <label for="cmd-search">חיפוש</label>
+    <input
+      id="cmd-search"
+      class="search"
+      type="text"
+      placeholder="למשל ping, DNS, ניתוב…"
+      [ngModel]="commandSearch()"
+      (ngModelChange)="commandSearch.set($event)"
+    />
+    <div class="filter-row">
+      <div>
+        <label for="cmd-os">מערכת הפעלה</label>
+        <select id="cmd-os" [ngModel]="commandOs()" (ngModelChange)="commandOs.set($event)">
+          <option value="">הכול</option>
+          <option value="linux">Linux</option>
+          <option value="windows">Windows</option>
+        </select>
+      </div>
+      <div>
+        <label for="cmd-category">קטגוריה</label>
+        <select id="cmd-category" [ngModel]="commandCategory()" (ngModelChange)="commandCategory.set($event)">
+          <option value="">הכול</option>
+          @for (cat of commandCategories; track cat) {
+            <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <p class="muted small">{{ filteredCommands().length }} פקודות</p>
+    @if (filteredCommands().length === 0) {
+      <p class="muted">לא נמצאו פקודות שמתאימות לסינון. נסה חיפוש אחר.</p>
+    }
+    <ul class="cmd-list">
+      @for (cmd of filteredCommands(); track cmd.name) {
+        <li>
+          <div class="row spread">
+            <strong class="mono" dir="ltr">{{ cmd.name }}</strong>
+            <span class="chip">{{ osLabel(cmd.os) }}</span>
+          </div>
+          <span class="muted block small">{{ cmd.category }}</span>
+          <p style="margin:.4rem 0">{{ cmd.description }}</p>
+          <div class="example-row">
+            <code class="example mono" dir="ltr">{{ cmd.example }}</code>
+            <button class="btn ghost small-btn" type="button" (click)="copyExample(cmd)">העתק</button>
+          </div>
+          @if (copyState()[cmd.name] === 'copied') {
+            <p class="muted small" role="status">הועתק ✔</p>
+          } @else if (copyState()[cmd.name] === 'manual') {
+            <p class="muted small" role="status">העתקה אוטומטית לא זמינה כאן — לחץ ארוכות על הדוגמה כדי לסמן ולהעתיק ידנית.</p>
+          }
+          @if (cmd.note) {
+            <p class="note small">⚠ {{ cmd.note }}</p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
