@@ -1,27 +1,432 @@
 <h1>🧰 Toolbox</h1>
-<p class="muted">ארגז הכלים הטכנולוגי שלך: כלים קטנים שפותחים כל יום, בלי אינטרנט ובלי לחפש אתר חיצוני.</p>
+<p class="muted">ארגז הכלים הטכנולוגי שלך: ממירים, Regex, סיסמאות, קטעי קוד ויומן תקלות — הכול במכשיר, בלי אינטרנט.</p>
 
-<section class="card">
-  <span class="chip">כלי עובד · ממיר בסיסים</span>
-  <label for="decimal">מספר עשרוני (Decimal)</label>
-  <input id="decimal" type="text" [(ngModel)]="decimal" (ngModelChange)="convert()" placeholder="255" inputmode="numeric" />
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-  } @else {
-    <div class="result-grid mono">
-      <div class="cell"><div class="k">בינארי (Binary)</div><div class="v">{{ binary() }}</div></div>
-      <div class="cell"><div class="k">הקסדצימלי (Hex)</div><div class="v">{{ hex() }}</div></div>
+<nav class="tabs" aria-label="כלי Toolbox">
+  <button type="button" [class.active]="tab() === 'converters'" (click)="setTab('converters')">ממירים</button>
+  <button type="button" [class.active]="tab() === 'regex'" (click)="setTab('regex')">Regex</button>
+  <button type="button" [class.active]="tab() === 'password'" (click)="setTab('password')">סיסמאות</button>
+  <button type="button" [class.active]="tab() === 'snippets'" (click)="setTab('snippets')">קטעים</button>
+  <button type="button" [class.active]="tab() === 'issues'" (click)="setTab('issues')">תקלות</button>
+</nav>
+
+@if (tab() === 'converters') {
+  <section class="card">
+    <span class="chip">ממיר בסיסים · דו־כיווני</span>
+    <label for="base-input">מספר</label>
+    <input id="base-input" type="text" [(ngModel)]="baseInput" (ngModelChange)="convertBases()" placeholder="255" />
+    <label for="base-from">באיזה בסיס הזנת אותו?</label>
+    <select id="base-from" [(ngModel)]="baseFrom" (ngModelChange)="convertBases()">
+      @for (b of bases; track b.base) {
+        <option [value]="b.base">{{ b.label }} ({{ b.english }}, בסיס {{ b.base }})</option>
+      }
+    </select>
+    @if (baseError()) {
+      <p class="error" role="alert">{{ baseError() }}</p>
+    } @else if (baseResult(); as r) {
+      <div class="result-grid mono">
+        <div class="cell"><div class="k">עשרוני · Decimal</div><div class="v">{{ r.decimal }}</div></div>
+        <div class="cell"><div class="k">בינארי · Binary</div><div class="v">{{ r.binary }}</div></div>
+        <div class="cell"><div class="k">אוקטלי · Octal</div><div class="v">{{ r.octal }}</div></div>
+        <div class="cell"><div class="k">הקסדצימלי · Hex</div><div class="v">{{ r.hex }}</div></div>
+      </div>
+      <p class="muted small">תומך במספרים גדולים מאוד (BigInt) ובקידומות 0b / 0o / 0x.</p>
+    }
+  </section>
+
+  <section class="card">
+    <span class="chip">פעולות ביטים</span>
+    <div class="filter-row">
+      <div>
+        <label for="bit-a">מספר ראשון (A)</label>
+        <input id="bit-a" type="text" [(ngModel)]="bitA" (ngModelChange)="calculateBits()" inputmode="numeric" />
+      </div>
+      @if (bitNeedsSecond()) {
+        <div>
+          <label for="bit-b">{{ bitOp === 'SHL' || bitOp === 'SHR' ? 'כמות הזזה' : 'מספר שני (B)' }}</label>
+          <input id="bit-b" type="text" [(ngModel)]="bitB" (ngModelChange)="calculateBits()" inputmode="numeric" />
+        </div>
+      } @else {
+        <div>
+          <label for="bit-width">רוחב (ביטים)</label>
+          <select id="bit-width" [(ngModel)]="bitWidth" (ngModelChange)="calculateBits()">
+            <option [value]="8">8</option>
+            <option [value]="16">16</option>
+            <option [value]="32">32</option>
+          </select>
+        </div>
+      }
     </div>
-  }
-</section>
+    <label for="bit-op">פעולה</label>
+    <select id="bit-op" [(ngModel)]="bitOp" (ngModelChange)="onBitOpChange()">
+      @for (o of bitOps; track o.op) {
+        <option [value]="o.op">{{ o.label }} ({{ o.symbol }})</option>
+      }
+    </select>
+    @if (bitError()) {
+      <p class="error" role="alert">{{ bitError() }}</p>
+    } @else if (bitResult(); as r) {
+      <div class="binary mono" dir="ltr">
+        <div class="bin-row"><span class="bin-label">A = {{ bitA }}</span><span class="bits">{{ r.aBinary }}</span></div>
+        @if (r.bBinary) {
+          <div class="bin-row"><span class="bin-label">{{ bitSymbol() }} B = {{ bitB }}</span><span class="bits">{{ r.bBinary }}</span></div>
+        }
+        <div class="bin-row result-row"><span class="bin-label">= {{ r.result }}</span><span class="bits">{{ r.resultBinary }}</span></div>
+      </div>
+      <p class="muted small">{{ r.explanation }}</p>
+    }
+  </section>
 
-<section class="card">
-  <h2 style="margin-top:0">מה יבוא בשלב 4</h2>
-  <ul class="tight">
-    <li>בודק Regex עם דוגמאות והסבר התאמות</li>
-    <li>מחולל סיסמאות מקומי (בלי שליחה לשום שרת)</li>
-    <li>מאגר קטעי קוד ופקודות Terminal עם חיפוש מהיר</li>
-    <li>מחשבוני המרות ונתונים</li>
-    <li>יומן תקלות ופתרונות</li>
-  </ul>
-</section>
+  <section class="card">
+    <span class="chip">יחידות נתונים</span>
+    <div class="filter-row">
+      <div>
+        <label for="unit-value">כמות</label>
+        <input id="unit-value" type="text" [(ngModel)]="unitValue" (ngModelChange)="convertUnits()" inputmode="decimal" />
+      </div>
+      <div>
+        <label for="unit-from">יחידה</label>
+        <select id="unit-from" [(ngModel)]="unitFrom" (ngModelChange)="convertUnits()">
+          @for (u of dataUnits; track u) {
+            <option [value]="u">{{ u }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="row" role="group" aria-label="שיטת חישוב">
+      <button type="button" class="btn small-btn" [class.ghost]="unitSystem !== 'decimal'" (click)="unitSystem = 'decimal'; convertUnits()">עשרוני · KB = 1000</button>
+      <button type="button" class="btn small-btn" [class.ghost]="unitSystem !== 'binary'" (click)="unitSystem = 'binary'; convertUnits()">בינארי · KiB = 1024</button>
+    </div>
+    @if (unitError()) {
+      <p class="error" role="alert">{{ unitError() }}</p>
+    } @else if (unitRows(); as rows) {
+      <div class="result-grid mono">
+        @for (row of rows; track row.unit) {
+          <div class="cell"><div class="k">{{ row.label }}</div><div class="v">{{ formatAmount(row.value) }}</div></div>
+        }
+      </div>
+    }
+    <p class="muted small">
+      למה שני מספרים? יצרני דיסקים סופרים בעשרוני (1TB = 1000GB), ומערכות הפעלה
+      לרוב בבינארי (1TiB = 1024GiB). לכן דיסק "1TB" נראה כ־931GiB במחשב — לא נעלם מקום, רק שיטת ספירה אחרת.
+    </p>
+  </section>
+}
+
+@if (tab() === 'regex') {
+  <section class="card">
+    <span class="chip">בודק Regex</span>
+    <label for="regex-pattern">תבנית (Pattern)</label>
+    <input id="regex-pattern" type="text" [(ngModel)]="regexPattern" (ngModelChange)="runRegexTool()" dir="ltr" />
+    <div class="flags-row">
+      <label class="check"><input type="checkbox" [(ngModel)]="flagG" (ngModelChange)="runRegexTool()" /> <span class="mono">g</span> כל ההתאמות</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="flagI" (ngModelChange)="runRegexTool()" /> <span class="mono">i</span> בלי רגישות לאותיות</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="flagM" (ngModelChange)="runRegexTool()" /> <span class="mono">m</span> רב־שורתי</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="flagS" (ngModelChange)="runRegexTool()" /> <span class="mono">s</span> נקודה כוללת שורה חדשה</label>
+    </div>
+    <label for="regex-text">טקסט לבדיקה</label>
+    <textarea id="regex-text" rows="4" [(ngModel)]="regexText" (ngModelChange)="runRegexTool()"></textarea>
+
+    @if (regexResult().error; as err) {
+      <p class="error" role="alert">{{ err }}</p>
+    } @else {
+      <p class="muted small" role="status">
+        נמצאו {{ regexResult().matches.length }} התאמות{{ regexResult().truncated ? ' (נעצר ב־500)' : '' }}.
+      </p>
+      <div class="highlight-box" dir="auto">@for (seg of regexResult().segments; track $index) {<span [class.hl]="seg.highlight">{{ seg.text }}</span>}</div>
+      @if (regexResult().matches.length > 0) {
+        <ol class="match-list">
+          @for (m of regexResult().matches; track $index) {
+            <li>
+              <span class="mono" dir="ltr">{{ m.text }}</span>
+              <span class="muted small"> · אינדקס {{ m.index }}</span>
+              @if (m.groups.length > 0) {
+                <div class="muted small">
+                  קבוצות:
+                  @for (g of m.groups; track $index) {
+                    <span class="mono" dir="ltr">{{ $index + 1 }}: {{ g ?? '—' }}</span>{{ $last ? '' : ' · ' }}
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      }
+    }
+
+    <h3>דוגמאות מוכנות</h3>
+    <div class="row start">
+      @for (ex of regexExamples; track ex.title) {
+        <button type="button" class="btn ghost small-btn" (click)="loadRegexExample(ex)">{{ ex.title }}</button>
+      }
+    </div>
+    <h3>צ׳יט־שיט</h3>
+    <ul class="cheat-list">
+      @for (item of regexCheatSheet; track item.token) {
+        <li><span class="mono token" dir="ltr">{{ item.token }}</span> {{ item.meaning }}</li>
+      }
+    </ul>
+  </section>
+}
+
+@if (tab() === 'password') {
+  <section class="card">
+    <span class="chip">מחולל סיסמאות · מקומי בלבד</span>
+    <p class="muted small">
+      🔒 הכול נוצר במכשיר עם <span class="mono">crypto.getRandomValues</span> —
+      הסיסמה לא נשמרת, לא נשלחת ולא נכללת בגיבוי. סגרת את המסך? היא נעלמה.
+    </p>
+    <div class="row" role="group" aria-label="סוג סיסמה">
+      <button type="button" class="btn small-btn" [class.ghost]="passwordMode !== 'password'" (click)="passwordMode = 'password'">סיסמה רגילה</button>
+      <button type="button" class="btn small-btn" [class.ghost]="passwordMode !== 'passphrase'" (click)="passwordMode = 'passphrase'">Passphrase (מילים)</button>
+    </div>
+
+    @if (passwordMode === 'password') {
+      <label for="pw-length">אורך: {{ pwLength }} תווים</label>
+      <input id="pw-length" type="range" min="8" max="40" [(ngModel)]="pwLength" />
+      <div class="flags-row">
+        <label class="check"><input type="checkbox" [(ngModel)]="pwLower" /> אותיות קטנות</label>
+        <label class="check"><input type="checkbox" [(ngModel)]="pwUpper" /> אותיות גדולות</label>
+        <label class="check"><input type="checkbox" [(ngModel)]="pwDigits" /> ספרות</label>
+        <label class="check"><input type="checkbox" [(ngModel)]="pwSymbols" /> סימנים</label>
+        <label class="check"><input type="checkbox" [(ngModel)]="pwExcludeAmbiguous" /> בלי תווים מבלבלים (0/O, 1/l/I)</label>
+      </div>
+    } @else {
+      <label for="phrase-words">מספר מילים: {{ phraseWords }}</label>
+      <input id="phrase-words" type="range" min="4" max="6" [(ngModel)]="phraseWords" />
+      <label for="phrase-sep">מפריד בין מילים</label>
+      <select id="phrase-sep" [(ngModel)]="phraseSeparator">
+        <option value="-">מקף -</option>
+        <option value="_">קו תחתון _</option>
+        <option value=".">נקודה .</option>
+        <option value=" ">רווח</option>
+      </select>
+      <p class="muted small">מילים אקראיות קלות יותר לזכור ולהקליד, ועדיין קשות לניחוש כשהן נבחרות באמת באקראי.</p>
+    }
+
+    <div class="row">
+      <button type="button" class="btn" (click)="generateSecret()">🎲 צור סיסמה</button>
+    </div>
+    @if (passwordError()) {
+      <p class="error" role="alert">{{ passwordError() }}</p>
+    }
+    @if (secret(); as s) {
+      <div class="example-row" style="margin-top:.8rem">
+        <div class="example mono secret" dir="ltr">{{ s.password }}</div>
+        <button type="button" class="btn ghost small-btn" (click)="copyText('secret', s.password)">העתק</button>
+      </div>
+      @if (copyState()['secret'] === 'copied') {
+        <p class="muted small" role="status">הועתק ✔ הדבק אותו במנהל הסיסמאות שלך.</p>
+      } @else if (copyState()['secret'] === 'manual') {
+        <p class="muted small" role="status">ההעתקה האוטומטית לא זמינה — סמן את הסיסמה והעתק ידנית.</p>
+      }
+      <p class="muted small">
+        חוזק: <strong>{{ s.strength }}</strong> · אנטרופיה משוערת כ־{{ s.entropyBits }} ביט.
+        כל ביט נוסף מכפיל את מספר האפשרויות שתוקף צריך לנסות.
+      </p>
+    }
+  </section>
+}
+
+@if (tab() === 'snippets') {
+  <section class="card">
+    <span class="chip">קטעי קוד</span>
+    <label for="snip-search">חיפוש</label>
+    <input id="snip-search" class="search" type="text" placeholder="חפש כותרת, קוד או הסבר…"
+      [ngModel]="snippetSearch()" (ngModelChange)="snippetSearch.set($event)" />
+    <div class="filter-row">
+      <div>
+        <label for="snip-cat">קטגוריה</label>
+        <select id="snip-cat" [ngModel]="snippetCategory()" (ngModelChange)="snippetCategory.set($event)">
+          <option value="">הכול</option>
+          @for (c of svc.snippetCategories(); track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="check" style="margin-top:2.2rem">
+          <input type="checkbox" [ngModel]="favoritesOnly()" (ngModelChange)="favoritesOnly.set($event)" />
+          מועדפים בלבד ⭐
+        </label>
+      </div>
+    </div>
+    <div class="row start">
+      <button type="button" class="btn" (click)="openSnippetForm()">＋ קטע חדש</button>
+    </div>
+
+    @if (snippetFormOpen()) {
+      <div class="form-box">
+        <h3>{{ editingSnippetId() ? 'עריכת קטע' : 'קטע חדש' }}</h3>
+        <label for="snip-title">כותרת</label>
+        <input id="snip-title" class="search" type="text" [(ngModel)]="snipTitle" />
+        <div class="filter-row">
+          <div>
+            <label for="snip-lang">שפה</label>
+            <input id="snip-lang" type="text" [(ngModel)]="snipLanguage" placeholder="TypeScript" />
+          </div>
+          <div>
+            <label for="snip-form-cat">קטגוריה</label>
+            <select id="snip-form-cat" [(ngModel)]="snipCategory">
+              @for (c of snippetCategoryOptions; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <label for="snip-code">קוד</label>
+        <textarea id="snip-code" class="code-input" rows="6" [(ngModel)]="snipCode" dir="ltr"></textarea>
+        <label for="snip-expl">הסבר</label>
+        <textarea id="snip-expl" rows="2" [(ngModel)]="snipExplanation"></textarea>
+        @if (snippetFormError()) {
+          <p class="error" role="alert">{{ snippetFormError() }}</p>
+        }
+        <div class="row start">
+          <button type="button" class="btn teal" (click)="saveSnippet()">שמור</button>
+          <button type="button" class="btn ghost" (click)="snippetFormOpen.set(false)">ביטול</button>
+        </div>
+      </div>
+    }
+
+    @if (filteredSnippets().length === 0) {
+      <p class="muted">לא נמצאו קטעים. נסה חיפוש אחר או הוסף קטע חדש.</p>
+    }
+    <ul class="item-list">
+      @for (snip of filteredSnippets(); track snip.id) {
+        <li>
+          <div class="item-head">
+            <strong>{{ snip.title }}</strong>
+            <button type="button" class="icon-btn" [attr.aria-label]="snip.favorite ? 'הסר ממועדפים' : 'הוסף למועדפים'"
+              (click)="svc.toggleSnippetFavorite(snip.id)">{{ snip.favorite ? '⭐' : '☆' }}</button>
+          </div>
+          <div class="muted small">{{ snip.category }} · {{ snip.language }}{{ snip.seeded ? ' · מובנה' : ' · שלי' }}</div>
+          <pre class="code-block mono" dir="ltr">{{ snip.code }}</pre>
+          <p class="muted small">{{ snip.explanation }}</p>
+          <div class="row start">
+            <button type="button" class="btn ghost small-btn" (click)="copyText(snip.id, snip.code)">
+              {{ copyState()[snip.id] === 'copied' ? 'הועתק ✔' : 'העתק קוד' }}
+            </button>
+            @if (!snip.seeded) {
+              <button type="button" class="btn ghost small-btn" (click)="openSnippetForm(snip)">ערוך</button>
+              @if (pendingDeleteSnippet() === snip.id) {
+                <button type="button" class="btn small-btn danger" (click)="deleteSnippet(snip.id)">בטוח? מחק</button>
+                <button type="button" class="btn ghost small-btn" (click)="pendingDeleteSnippet.set(null)">ביטול</button>
+              } @else {
+                <button type="button" class="btn ghost small-btn" (click)="pendingDeleteSnippet.set(snip.id)">מחק</button>
+              }
+            }
+          </div>
+          @if (copyState()[snip.id] === 'manual') {
+            <p class="muted small" role="status">ההעתקה האוטומטית לא זמינה — סמן את הקוד והעתק ידנית.</p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (tab() === 'issues') {
+  <section class="card">
+    <span class="chip">יומן תקלות</span>
+    <p class="muted small">
+      🔴 {{ counts().open }} פתוחות · 🟢 {{ counts().resolved }} נפתרו.
+      כל תקלה שמתעדים היום חוסכת חיפוש מחר.
+    </p>
+    <label for="issue-search">חיפוש</label>
+    <input id="issue-search" class="search" type="text" placeholder="חפש כותרת, תסמין, פתרון או תגית…"
+      [ngModel]="issueSearch()" (ngModelChange)="issueSearch.set($event)" />
+    <div class="filter-row">
+      <div>
+        <label for="issue-status-filter">סטטוס</label>
+        <select id="issue-status-filter" [ngModel]="issueStatusFilter()" (ngModelChange)="issueStatusFilter.set($event)">
+          <option value="">הכול</option>
+          <option value="open">פתוחות</option>
+          <option value="resolved">נפתרו</option>
+        </select>
+      </div>
+      <div>
+        <label for="issue-tag-filter">תגית</label>
+        <select id="issue-tag-filter" [ngModel]="issueTagFilter()" (ngModelChange)="issueTagFilter.set($event)">
+          <option value="">הכול</option>
+          @for (t of svc.issueTags(); track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="row start">
+      <button type="button" class="btn" (click)="openIssueForm()">＋ תקלה חדשה</button>
+    </div>
+
+    @if (issueFormOpen()) {
+      <div class="form-box">
+        <h3>{{ editingIssueId() ? 'עריכת תקלה' : 'תקלה חדשה' }}</h3>
+        <label for="issue-title">כותרת</label>
+        <input id="issue-title" class="search" type="text" [(ngModel)]="issueTitle" />
+        <label for="issue-symptom">תסמין — מה רואים?</label>
+        <textarea id="issue-symptom" rows="2" [(ngModel)]="issueSymptom"></textarea>
+        <label for="issue-cause">סיבה (אם ידועה)</label>
+        <textarea id="issue-cause" rows="2" [(ngModel)]="issueCause"></textarea>
+        <label for="issue-solution">פתרון</label>
+        <textarea id="issue-solution" rows="3" [(ngModel)]="issueSolution"></textarea>
+        <div class="filter-row">
+          <div>
+            <label for="issue-tags">תגיות (מופרדות בפסיק)</label>
+            <input id="issue-tags" type="text" [(ngModel)]="issueTags" placeholder="angular, network" />
+          </div>
+          <div>
+            <label for="issue-status">סטטוס</label>
+            <select id="issue-status" [(ngModel)]="issueStatus">
+              <option value="open">פתוחה</option>
+              <option value="resolved">נפתרה</option>
+            </select>
+          </div>
+        </div>
+        @if (issueFormError()) {
+          <p class="error" role="alert">{{ issueFormError() }}</p>
+        }
+        <div class="row start">
+          <button type="button" class="btn teal" (click)="saveIssue()">שמור</button>
+          <button type="button" class="btn ghost" (click)="issueFormOpen.set(false)">ביטול</button>
+        </div>
+      </div>
+    }
+
+    @if (filteredIssues().length === 0) {
+      <p class="muted">אין תקלות להצגה. או שהכול עובד, או שהסינון צר מדי 🙂</p>
+    }
+    <ul class="item-list">
+      @for (issue of filteredIssues(); track issue.id) {
+        <li>
+          <div class="item-head">
+            <strong>{{ issue.status === 'open' ? '🔴' : '🟢' }} {{ issue.title }}</strong>
+          </div>
+          <div class="muted small">
+            {{ issue.status === 'open' ? 'פתוחה' : 'נפתרה' }} · עודכן {{ formatDate(issue.updatedAt) }}
+            @if (issue.tags.length > 0) {
+              · @for (t of issue.tags; track t) {<span class="tag">{{ t }}</span>}
+            }
+          </div>
+          <p class="small"><strong>תסמין:</strong> {{ issue.symptom }}</p>
+          @if (issue.cause) {
+            <p class="small"><strong>סיבה:</strong> {{ issue.cause }}</p>
+          }
+          @if (issue.solution) {
+            <p class="small"><strong>פתרון:</strong> {{ issue.solution }}</p>
+          }
+          <div class="row start">
+            <button type="button" class="btn ghost small-btn" (click)="svc.toggleIssueStatus(issue.id)">
+              {{ issue.status === 'open' ? 'סמן כנפתרה ✔' : 'פתח מחדש' }}
+            </button>
+            <button type="button" class="btn ghost small-btn" (click)="openIssueForm(issue)">ערוך</button>
+            @if (pendingDeleteIssue() === issue.id) {
+              <button type="button" class="btn small-btn danger" (click)="deleteIssue(issue.id)">בטוח? מחק</button>
+              <button type="button" class="btn ghost small-btn" (click)="pendingDeleteIssue.set(null)">ביטול</button>
+            } @else {
+              <button type="button" class="btn ghost small-btn" (click)="pendingDeleteIssue.set(issue.id)">מחק</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
