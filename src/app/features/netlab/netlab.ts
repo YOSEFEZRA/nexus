@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ProgressService } from '../../core/progress.service';
 import {
   COMMAND_CATEGORIES,
   filterCommands,
@@ -35,6 +36,7 @@ const PORTS_QUIZ_SIZE = 10;
 })
 export class NetLab {
   readonly svc = inject(NetlabService);
+  private readonly progress = inject(ProgressService);
   readonly tab = signal<Tab>('subnet');
   readonly osLabel = osLabel;
   readonly commandCategories = COMMAND_CATEGORIES;
@@ -66,6 +68,8 @@ export class NetLab {
   practiceBroadcast = '';
   practiceHosts = '';
   readonly practiceCheck = signal<SubnetPracticeCheck | null>(null);
+  /** האם השאלה הנוכחית כבר נבדקה (אירוע התקדמות נרשם רק בבדיקה ראשונה). */
+  private practiceRecorded = false;
   readonly practiceExplanation = computed(() =>
     explainSubnet(this.practice().ip, this.practice().cidr),
   );
@@ -76,16 +80,27 @@ export class NetLab {
     this.practiceBroadcast = '';
     this.practiceHosts = '';
     this.practiceCheck.set(null);
+    this.practiceRecorded = false;
   }
 
   checkPractice(): void {
-    this.practiceCheck.set(
-      checkSubnetPractice(this.practice(), {
-        network: this.practiceNetwork,
-        broadcast: this.practiceBroadcast,
-        usableHosts: this.practiceHosts,
-      }),
-    );
+    const check = checkSubnetPractice(this.practice(), {
+      network: this.practiceNetwork,
+      broadcast: this.practiceBroadcast,
+      usableHosts: this.practiceHosts,
+    });
+    this.practiceCheck.set(check);
+    if (!this.practiceRecorded) {
+      this.practiceRecorded = true;
+      this.progress.record({
+        type: 'subnet_practice',
+        module: 'netlab',
+        topic: 'Subnetting',
+        correct: check.correctCount,
+        total: check.total,
+        scorePercent: Math.round((check.correctCount / check.total) * 100),
+      });
+    }
   }
 
   // --- חידון פורטים ---

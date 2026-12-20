@@ -1,0 +1,145 @@
+<h1>📊 Analytics</h1>
+<p class="muted">ההתקדמות שלך במבט אחד: רצפים, פעילות, שליטה לפי נושא ותחזית חזרות — מהנתונים שנשמרים במכשיר בלבד.</p>
+
+<section class="card">
+  <div class="summary-grid">
+    <div class="cell">
+      <div class="num">{{ streaks().current }} 🔥</div>
+      <div class="muted small">רצף נוכחי (ימים)</div>
+    </div>
+    <div class="cell">
+      <div class="num">{{ streaks().best }}</div>
+      <div class="muted small">רצף מיטבי</div>
+    </div>
+    <div class="cell">
+      <div class="num">{{ streaks().activeDays }}</div>
+      <div class="muted small">ימי פעילות</div>
+    </div>
+    <div class="cell">
+      <div class="num">{{ summary().cardReviews }}</div>
+      <div class="muted small">חזרות כרטיסיות</div>
+    </div>
+    <div class="cell">
+      <div class="num">{{ summary().quizzes }}</div>
+      <div class="muted small">מבחנים וחידונים</div>
+    </div>
+    <div class="cell">
+      <div class="num">{{ summary().avgScorePercent === null ? '—' : summary().avgScorePercent + '%' }}</div>
+      <div class="muted small">ציון ממוצע</div>
+    </div>
+  </div>
+  @if (summary().subnetPractices > 0 || summary().issuesResolved > 0) {
+    <p class="muted small center">
+      בנוסף: {{ summary().subnetPractices }} תרגולי Subnetting ·
+      {{ summary().issuesResolved }} תקלות שנפתרו
+    </p>
+  }
+</section>
+
+@if (!hasEvents()) {
+  <section class="card empty">
+    <h2 style="margin-top:0">עוד אין נתוני פעילות 🌱</h2>
+    <p class="muted">
+      כאן יופיעו רצף הימים, גרף הפעילות ומגמת הציונים שלך.
+      כל חזרת כרטיסייה, מבחן, חידון פורטים או תרגול Subnetting נרשמים אוטומטית.
+    </p>
+    <div class="row">
+      <a class="btn teal" routerLink="/academy">לחזרות ב־Academy</a>
+      <a class="btn ghost" routerLink="/netlab">לתרגול ב־NetLab</a>
+    </div>
+  </section>
+} @else {
+  <section class="card">
+    <h2 style="margin-top:0">פעילות — 14 ימים אחרונים</h2>
+    <div class="chart" dir="ltr" role="img" aria-label="גרף פעילות יומית ל־14 הימים האחרונים">
+      @for (day of activity(); track day.dayKey) {
+        <div class="bar-col" [class.today]="day.isToday">
+          <span class="bar-count">{{ day.count > 0 ? day.count : '' }}</span>
+          <div class="bar-track">
+            <div
+              class="bar"
+              [class.zero]="day.count === 0"
+              [style.height.%]="barHeight(day.count, activityMax())"
+            ></div>
+          </div>
+          <span class="bar-day">{{ day.weekdayLabel }}</span>
+          <span class="bar-date">{{ day.dateLabel }}</span>
+        </div>
+      }
+    </div>
+    <p class="muted small">כל עמודה היא יום; המספר הוא כמות פעולות הלמידה באותו יום. היום מודגש.</p>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">מגמת ציונים</h2>
+    @if (trend().length === 0) {
+      <p class="muted">עוד אין ציוני מבחן או חידון. מבחן ראשון ב־Academy או חידון פורטים ב־NetLab יופיעו כאן.</p>
+    } @else {
+      @for (point of trend(); track point.at + point.label) {
+        <div class="trend-row">
+          <span class="trend-label">{{ point.label }}</span>
+          <span class="trend-date muted">{{ point.dateLabel }}</span>
+          <span class="trend-track">
+            <span class="trend-fill" [style.width.%]="point.percent"></span>
+          </span>
+          <span class="trend-percent mono">{{ point.percent }}%</span>
+        </div>
+      }
+    }
+  </section>
+}
+
+<section class="card">
+  <h2 style="margin-top:0">שליטה לפי נושא — Academy</h2>
+  @if (topics().length === 0) {
+    <p class="muted">אין כרטיסיות עדיין.</p>
+  } @else {
+    @for (topic of topics(); track topic.topic) {
+      <div class="topic-row">
+        <div class="topic-head">
+          <span>{{ topic.topic }}</span>
+          <span class="muted small">{{ topic.mastered }}/{{ topic.total }} בשלות · {{ topic.percent }}%</span>
+        </div>
+        <div class="topic-track">
+          <div class="topic-fill" [style.width.%]="topic.percent"></div>
+        </div>
+      </div>
+    }
+    <p class="muted small">ממוין מהחלש לחזק — הנושא הראשון הוא המקום שהכי שווה לחזור עליו.</p>
+  }
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0">תחזית חזרות — 7 ימים</h2>
+  <p class="muted small">
+    היום מחכות {{ forecast().dueToday }} כרטיסיות (כולל מאוחרות),
+    ובסך הכול {{ forecast().totalInWindow }} בשבוע הקרוב.
+  </p>
+  <div class="chart forecast" dir="ltr" role="img" aria-label="תחזית חזרות לשבעת הימים הבאים">
+    @for (day of forecast().days; track day.dayKey) {
+      <div class="bar-col" [class.today]="day.isToday">
+        <span class="bar-count">{{ day.count > 0 ? day.count : '' }}</span>
+        <div class="bar-track">
+          <div
+            class="bar teal"
+            [class.zero]="day.count === 0"
+            [style.height.%]="barHeight(day.count, forecastMax())"
+          ></div>
+        </div>
+        <span class="bar-day">{{ day.weekdayLabel }}</span>
+        <span class="bar-date">{{ day.dateLabel }}</span>
+      </div>
+    }
+  </div>
+</section>
+
+@if (insights().length > 0) {
+  <section class="card insights">
+    <h2 style="margin-top:0">תובנות 💡</h2>
+    <ul class="tight">
+      @for (insight of insights(); track insight) {
+        <li>{{ insight }}</li>
+      }
+    </ul>
+  </section>
+}

@@ -43,6 +43,21 @@
   <span class="arrow" aria-hidden="true">‹</span>
 </a>
 
+<a class="card module" routerLink="/analytics">
+  <span class="module-icon" aria-hidden="true">📊</span>
+  <span>
+    <strong>Analytics</strong>
+    <span class="muted block">
+      @if (streak() > 0) {
+        רצף למידה של {{ streak() }} ימים 🔥 · גרפי פעילות, שליטה לפי נושא ותחזית חזרות.
+      } @else {
+        גרפי פעילות, רצף ימים, שליטה לפי נושא ותחזית חזרות.
+      }
+    </span>
+  </span>
+  <span class="arrow" aria-hidden="true">‹</span>
+</a>
+
 <section class="card">
   <h2 style="margin-top:0">ההתקדמות שלך</h2>
   <div class="stats">
@@ -50,7 +65,7 @@
     <div><div class="stat-num">{{ academy.masteredCount() }}/{{ academy.cards().length }}</div><div class="muted">כרטיסיות בשלות</div></div>
     <div><div class="stat-num">{{ academy.bestQuizPercent() === null ? '—' : academy.bestQuizPercent() + '%' }}</div><div class="muted">ציון מבחן מיטבי</div></div>
   </div>
-  <p class="muted small">מסלול רשתות ב־Academy. (בהמשך: Analytics עם גרפים ורצף ימים.)</p>
+  <p class="muted small">מסלול רשתות ב־Academy. גרפים מלאים ורצף ימים ב־<a routerLink="/analytics">Analytics</a>.</p>
 </section>
 
 <section class="card">

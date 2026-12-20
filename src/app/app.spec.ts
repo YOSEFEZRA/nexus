@@ -21,6 +21,6 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand-name')?.textContent).toContain('NEXUS');
-    expect(compiled.querySelectorAll('.bottom-nav a').length).toBe(4);
+    expect(compiled.querySelectorAll('.bottom-nav a').length).toBe(5);
   });
 });

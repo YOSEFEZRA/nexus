@@ -3,7 +3,7 @@
 ארגז כלים דיגיטלי אישי לאנדרואיד: אפליקציית למידה **Offline-first** ששומרת את המידע במכשיר,
 והופכת אותך לסקרן, לומד ועצמאי יותר — תכנות, רשתות, סייבר, מדע, פסיכולוגיה, דאטה וחשיבה ביקורתית.
 
-> סטטוס: **שלבים 0–4 הושלמו + מעבר ל־SQLite** — Academy, NetLab ו־Toolbox מלאים,
+> סטטוס: **שלבים 0–4 + SQLite + Analytics (שלב 5, הרחבה ראשונה)** — Academy, NetLab, Toolbox ו־Analytics מלאים,
 > והאחסון במכשיר רץ על SQLite (ראו למטה).
 > עדיין אין: הרצה על מכשיר Android אמיתי (ראו TODO למטה).
 
@@ -27,7 +27,7 @@ npm start          # ng serve → http://localhost:4200
 
 ```bash
 npm run build      # ng build (production) → dist/nexus/browser
-npm test           # בדיקות יחידה (NetLab, Toolbox, SM-2, תוכן — 58 בדיקות)
+npm test           # בדיקות יחידה (NetLab, Toolbox, Analytics, SM-2, אחסון — 83 בדיקות)
 ```
 
 ## Android עם Capacitor
@@ -46,7 +46,7 @@ npx cap open android     # פותח ב־Android Studio → Run על מכשיר/�
 
 ## מה כבר עובד
 
-- **מעטפת:** כותרת NEXUS + ניווט תחתון (בית / Academy / NetLab / Toolbox), RTL מלא.
+- **מעטפת:** כותרת NEXUS + ניווט תחתון (בית / Academy / NetLab / Toolbox / Analytics), RTL מלא.
 - **בית:** ברכה, כרטיס אתגר יומי עם מספר החזרות של היום, כרטיסי מודולים,
   סטטיסטיקת התקדמות אמיתית מה־Academy (לחזרה היום / בשלות / ציון מבחן מיטבי),
   וייצוא/ייבוא גיבוי JSON (כולל נתוני Academy; הייבוא טוען את האפליקציה מחדש).
@@ -81,6 +81,13 @@ npx cap open android     # פותח ב־Android Studio → Run על מכשיר/�
     סינון, מועדפים והעתקה; קטעים אישיים ב־CRUD מלא, נשמרים דרך `StorageService` ונכללים בגיבוי.
   - **יומן תקלות:** תסמין/סיבה/פתרון/תגיות/סטטוס, חיפוש וסינון, מונה פתוחות/נפתרו,
     3 דוגמאות לימודיות למחיקה. נשמר ונכלל בגיבוי.
+- **Analytics (שלב 5, הרחבה ראשונה):** אירועי התקדמות נרשמים מכל המודולים
+  (חזרות כרטיסיות, מבחן Academy, חידון פורטים, תרגול Subnetting, תקלות שנפתרו)
+  דרך `ProgressService` במפתח `analytics.events.v1` (תקרה 5000, נכלל בגיבוי),
+  עם backfill חד־פעמי מניסיונות מבחן/חידון קיימים. מסך `/analytics` מציג
+  רצף נוכחי/מיטבי וימי פעילות, גרף פעילות 14 ימים, שליטה לפי נושא,
+  מגמת ציונים, תחזית חזרות ל־7 ימים ותובנות דטרמיניסטיות בעברית.
+  גרפים ב־CSS בלבד, בלי תלויות. כרטיס בבית מציג את הרצף הנוכחי.
 - **אחסון:** `src/app/core/storage.service.ts` — ממשק סינכרוני (get/set/remove/exportAll/importAll)
   מעל מטמון בזיכרון שנטען ב־AppInitializer; כתיבות עוברות בתור אסינכרוני מסודר ל־adapter
   (`storage-adapter.ts` / `sqlite-adapter.ts`). בהפעלה Native ראשונה מתבצעת מיגרציה
@@ -106,12 +113,13 @@ npx cap open android     # פותח ב־Android Studio → Run על מכשיר/�
 
 ```text
 src/app/
-  core/            # אחסון: storage.service + adapters (SQLite/localStorage) + בדיקות
+  core/            # אחסון (storage.service + adapters) + progress.service (אירועי התקדמות)
   features/
     home/          # מסך בית + גיבוי
     academy/       # מסלול רשתות: seed, תזמון SM-2, מבחן, מילון, CRUD (+ בדיקות)
     netlab/        # NetLab: subnet/ports/dns-sim/commands + שירות סטטיסטיקה ובדיקות
     toolbox/       # Toolbox: converters/regex-tool/password/snippets/issues + שירות ובדיקות
+    analytics/     # Analytics: לוגיקת רצפים/גרפים/תובנות + מסך ובדיקות
 android/           # פרויקט Android של Capacitor
 docs/decisions.md  # יומן החלטות
 ```

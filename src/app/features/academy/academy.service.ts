@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ProgressService } from '../../core/progress.service';
 import { StorageService } from '../../core/storage.service';
 import type { AcademyData, Flashcard, QuizAttempt, Rating } from './models';
 import { NETWORK_CONCEPTS, NETWORK_QUIZ, seedCards } from './networks-seed';
@@ -15,6 +16,7 @@ const DATA_KEY = 'academy.networks.v1';
 @Injectable({ providedIn: 'root' })
 export class AcademyService {
   private readonly storage = inject(StorageService);
+  private readonly progress = inject(ProgressService);
 
   private readonly data = signal<AcademyData>(this.load());
 
@@ -50,8 +52,17 @@ export class AcademyService {
   }
 
   rateCard(id: string, rating: Rating): void {
+    const card = this.cards().find((c) => c.id === id);
     const cards = this.cards().map((c) => (c.id === id ? scheduleCard(c, rating) : c));
     this.persist({ ...this.data(), cards });
+    if (card) {
+      this.progress.record({
+        type: 'card_review',
+        module: 'academy',
+        topic: card.topic,
+        rating,
+      });
+    }
   }
 
   addCard(question: string, answer: string, topic: string): void {
@@ -95,6 +106,14 @@ export class AcademyService {
       ...result,
     };
     this.persist({ ...this.data(), attempts: [...this.attempts(), attempt] });
+    this.progress.record({
+      type: 'academy_quiz',
+      module: 'academy',
+      scorePercent: attempt.percent,
+      correct: attempt.score,
+      total: attempt.total,
+      at: attempt.at,
+    });
     return attempt;
   }
 }

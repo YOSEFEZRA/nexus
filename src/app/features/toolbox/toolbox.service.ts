@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ProgressService } from '../../core/progress.service';
 import { StorageService } from '../../core/storage.service';
 import {
   seedIssues,
@@ -33,6 +34,7 @@ interface IssuesData {
 @Injectable({ providedIn: 'root' })
 export class ToolboxService {
   private readonly storage = inject(StorageService);
+  private readonly progress = inject(ProgressService);
 
   private readonly snippetsData = signal<SnippetsData>(this.loadSnippets());
   private readonly issuesData = signal<IssuesData>(this.loadIssues());
@@ -134,9 +136,19 @@ export class ToolboxService {
       seeded: false,
     };
     this.persistIssues([issue, ...this.issues()]);
+    if (issue.status === 'resolved') this.recordResolved(issue);
+  }
+
+  private recordResolved(issue: IssueEntry): void {
+    this.progress.record({
+      type: 'issue_resolved',
+      module: 'toolbox',
+      topic: issue.tags[0],
+    });
   }
 
   updateIssue(id: string, input: IssueInput): void {
+    const before = this.issues().find((i) => i.id === id);
     const now = new Date().toISOString();
     this.persistIssues(
       this.issues().map((i) =>
@@ -154,6 +166,9 @@ export class ToolboxService {
           : i,
       ),
     );
+    if (before && before.status === 'open' && input.status === 'resolved') {
+      this.recordResolved(before);
+    }
   }
 
   deleteIssue(id: string): void {
@@ -161,6 +176,7 @@ export class ToolboxService {
   }
 
   toggleIssueStatus(id: string): void {
+    const before = this.issues().find((i) => i.id === id);
     const now = new Date().toISOString();
     this.persistIssues(
       this.issues().map((i) =>
@@ -169,5 +185,6 @@ export class ToolboxService {
           : i,
       ),
     );
+    if (before && before.status === 'open') this.recordResolved(before);
   }
 }

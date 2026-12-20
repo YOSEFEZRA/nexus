@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { ProgressService } from '../../core/progress.service';
 import { StorageService } from '../../core/storage.service';
 import { scorePortsQuiz, type PortQuestion, type PortsQuizResult } from './ports';
 
@@ -22,6 +23,7 @@ const DATA_KEY = 'netlab.ports.v1';
 @Injectable({ providedIn: 'root' })
 export class NetlabService {
   private readonly storage = inject(StorageService);
+  private readonly progress = inject(ProgressService);
 
   private readonly data = signal<NetlabData>(this.load());
 
@@ -54,6 +56,14 @@ export class NetlabService {
     };
     this.data.set(next);
     this.storage.set(DATA_KEY, next);
+    this.progress.record({
+      type: 'ports_quiz',
+      module: 'netlab',
+      scorePercent: attempt.percent,
+      correct: attempt.score,
+      total: attempt.total,
+      at: attempt.at,
+    });
     return attempt;
   }
 }

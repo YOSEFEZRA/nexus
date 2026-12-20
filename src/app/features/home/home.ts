@@ -1,7 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StorageService } from '../../core/storage.service';
+import { ProgressService } from '../../core/progress.service';
 import { AcademyService } from '../academy/academy.service';
+import { computeStreaks } from '../analytics/analytics';
 
 @Component({
   selector: 'app-home',
@@ -12,6 +14,10 @@ import { AcademyService } from '../academy/academy.service';
 export class Home {
   private readonly storage = inject(StorageService);
   readonly academy = inject(AcademyService);
+  private readonly progress = inject(ProgressService);
+
+  /** רצף ימי הלמידה הנוכחי, לכרטיס Analytics. */
+  readonly streak = computed(() => computeStreaks(this.progress.events()).current);
 
   /** הודעת סטטוס לייצוא/ייבוא גיבוי. */
   readonly backupStatus = signal('');
