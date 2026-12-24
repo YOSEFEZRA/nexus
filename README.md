@@ -30,6 +30,16 @@ npm run build      # ng build (production) → dist/nexus/browser
 npm test           # בדיקות יחידה (NetLab, Toolbox, Analytics, SM-2, אחסון — 83 בדיקות)
 ```
 
+## PWA להתקנה מהדפדפן
+
+```bash
+npm run build:pwa   # אייקונים + בנייה ל־/nexus/ + 404.html/.nojekyll → dist/nexus/browser
+```
+
+manifest עברי RTL, service worker לאופליין וכפתור התקנה בבית. פרטי האירוח
+(הריפו פרטי, Pages דורש ריפו ציבורי בתוכנית חינמית) ב־`docs/pwa.md`.
+לפני `npx cap sync` לנייטיב מריצים `npm run build` רגיל.
+
 ## Android עם Capacitor
 
 הפרויקט מאותחל עם Capacitor ופלטפורמת Android נוספה לתיקיית `android/`.

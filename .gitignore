@@ -39,6 +39,9 @@ testem.log
 /typings
 __screenshots__/
 
+# PWA icons are generated (npm run generate-assets), not committed
+/public/icons/*.png
+
 # System files
 .DS_Store
 Thumbs.db

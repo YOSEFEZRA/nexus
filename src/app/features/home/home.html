@@ -68,9 +68,16 @@
   <p class="muted small">מסלול רשתות ב־Academy. גרפים מלאים ורצף ימים ב־<a routerLink="/analytics">Analytics</a>.</p>
 </section>
 
+@if (pwa.canInstall()) {
+  <section class="card">
+    <h2 style="margin-top:0">התקנת NEXUS על הטלפון 📲</h2>
+    <p class="muted">התקנה מהדפדפן נותנת אייקון במסך הבית ועבודה מלאה בלי אינטרנט. הנתונים נשמרים באחסון הדפדפן במכשיר הזה — גיבוי JSON למטה מגן עליהם.</p>
+    <button class="btn teal" type="button" (click)="pwa.install()">התקן אפליקציה</button>
+  </section>
+}
+
 <section class="card">
-  <h2 style="margin-top:0">גיבוי הנתונים</h2>
-  <p class="muted">המידע נשמר רק במכשיר הזה. ייצא אותו לקובץ JSON כדי לא לאבד כלום, וייבא אותו בחזרה בכל זמן.</p>
+  <h2 style="margin-top:0">גיבוי הנתונים</h2>  <p class="muted">המידע נשמר רק במכשיר הזה. ייצא אותו לקובץ JSON כדי לא לאבד כלום, וייבא אותו בחזרה בכל זמן.</p>
   <div class="row">
     <button class="btn" type="button" (click)="exportBackup()">ייצוא JSON</button>
     <label class="btn ghost file-btn">

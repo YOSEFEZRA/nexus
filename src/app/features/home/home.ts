@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { StorageService } from '../../core/storage.service';
 import { ProgressService } from '../../core/progress.service';
 import { AcademyService } from '../academy/academy.service';
+import { PwaService } from '../../core/pwa.service';
 import { computeStreaks } from '../analytics/analytics';
 
 @Component({
@@ -15,6 +16,7 @@ export class Home {
   private readonly storage = inject(StorageService);
   readonly academy = inject(AcademyService);
   private readonly progress = inject(ProgressService);
+  readonly pwa = inject(PwaService);
 
   /** רצף ימי הלמידה הנוכחי, לכרטיס Analytics. */
   readonly streak = computed(() => computeStreaks(this.progress.events()).current);
